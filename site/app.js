@@ -148,7 +148,7 @@ function goTo(i) {
   const row = lineInfo[i]?.f; if (!row) return; row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); markNow(); if (poem.form) drawForms(); light(i); clearTimeout(litT); litT = setTimeout(() => { litT = 0; light(-1); }, 1600);
 }
 /** A piece of coaching that takes the writer to line i. */
-const jump = (i, s, className = 'jump') => el('button', { className, textContent: s, onclick: () => goTo(i), onpointerenter: () => light(i), onpointerleave: () => litT || light(-1), onfocus: () => light(i), onblur: () => litT || light(-1) });
+const jump = (i, s, className = 'jump') => el('button', { className, textContent: s, onclick: () => goTo(i), onpointerenter: () => litT || light(i), onpointerleave: () => litT || light(-1), onfocus: () => litT || light(i), onblur: () => litT || light(-1) });
 let formOpen = null, formWas = '', shown = [];   // shown: the syllable counts in the margin
 const cap = s => s[0].toUpperCase() + s.slice(1), quoted = w => lang === 'es' ? `«${w}»` : `“${w}”`;
 const lengthOf = w => w.feet ? metreName(w.meter, w.feet) : w.syl ? t(w.syl.length > 1 ? '{0} syllables' : w.syl[0] === 1 ? '{0} syllable' : '{0} syllables', w.syl.join(t(' or '))) : '';
