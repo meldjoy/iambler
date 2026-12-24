@@ -22,7 +22,7 @@ import { standardise, shared, TRAITS } from './voice.js';
  * Which poets does this draft sit near? f: fingerprint, z: standardised habits, index: poems with .z
  * Closeness mixes shared labels and shared habits; a poet is scored on their three nearest poems.
  */
-export function lineage(f, z, index, weights, { limit = 5, filter = null, want } = {}) {
+export function lineage(f, z, index, weights, { limit = 5, filter = null, want, habits } = {}) {
   const W = weights.reduce((a, b) => a + b, 0), by = new Map();
   for (const p of index) {
     if (!p.poet || (filter && !filter(p))) continue; let d = 0; for (let i = 0; i < weights.length; i++) d += weights[i] * (z[i] - p.z[i]) ** 2;
@@ -30,6 +30,6 @@ export function lineage(f, z, index, weights, { limit = 5, filter = null, want }
     if (a.length < 3 || v > a[2].v) { a.push({ v, p, why: s.why }); a.sort((x, y) => y.v - x.v); a.length = Math.min(3, a.length); }
   }
   return [...by.entries()].filter(([, a]) => a.length === 3).map(([poet, a]) => ({ poet, s: a.reduce((x, y) => x + y.v, 0) / 3, near: a })).sort((a, b) => b.s - a.s).slice(0, limit)
-    .map(r => { const m = TRAITS.map((_, i) => r.near.reduce((x, n) => x + n.p.z[i], 0) / 3), topics = [...new Set(r.near.flatMap(n => n.p.topics.map(t => t.topic)).filter(t => f.topics.includes(t)))].slice(0, 2);
-      return { ...r, because: [...shared(z, m), ...(f.family !== 'free' && f.steady > .6 ? r.near[0].why.filter(w => !w.startsWith('about')).slice(0, 1) : []), ...(topics.length ? ['poems about ' + topics.join(' and ')] : [])] }; });
+    .map(r => { const m = (habits?.traits || TRAITS).map((_, i) => r.near.reduce((x, n) => x + n.p.z[i], 0) / 3), topics = [...new Set(r.near.flatMap(n => n.p.topics.map(t => t.topic)).filter(t => f.topics.includes(t)))].slice(0, 2);
+      return { ...r, because: [...shared(z, m, 3, habits), ...(f.family !== 'free' && f.steady > .6 ? r.near[0].why.filter(w => !w.startsWith('about')).slice(0, 1) : []), ...(topics.length ? ['poems about ' + topics.join(' and ')] : [])] }; });
 }

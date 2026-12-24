@@ -14,6 +14,7 @@ Meter, rhyme, style labels, synonyms and inspiration search. Nothing here writes
 | `engine/taxonomy.mjs` | Labels a poem by meter, rhyme, form, stanza and topic |
 | `engine/match.mjs` | `fingerprint()` makes the only thing sent to the server |
 | `engine/voice.mjs` | Free-verse habits and phrases that slip into meter |
+| `engine/spanish.mjs` | Spanish verse: syllables, sinalefa, rhyme, forms and habits, from spelling alone |
 | `engine/models.mjs` | Runs the two stress models in plain JavaScript |
 | `site/` | The whole writing page: plain HTML and JavaScript, no server and no build step |
 | `site-data/` | Dictionaries, odds, rhyme table, synonyms, models |
@@ -50,6 +51,8 @@ The site itself must show these credits too. A page that links to `THIRD-PARTY-L
 ## Publish the page
 
 The page in `site/` is static. Every push to `main` that changes it is published by `.github/workflows/pages.yml` (repository Settings, Pages, Source: GitHub Actions). It also works on any other web host. To try it on your own computer, run `python3 -m http.server -d site` and open http://localhost:8000.
+
+`node pipeline/25_build_spanish.mjs` builds the Spanish poems into `site/data/es` (add `TEST=1` to measure the matching). The page's Spanish text is in `site/i18n.js`.
 
 `python3 pipeline/24_build_site.py` rebuilds `site/engine` and `site/data` after a change to `engine/` or the data.
 

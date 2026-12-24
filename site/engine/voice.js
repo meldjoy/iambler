@@ -39,7 +39,8 @@ export function voice(poem, lex, rhymeTable, { maxLines = 60 } = {}) {
     wordLength: r(mean(words.map(w => w.w.length))), traceShare: r(tr / (syl.reduce((a, b) => a + b, 0) || 1)), pentameter: r(five / n), tripleTime: r(tri / n) }, traces };
 }
 /** stats: {trait:[mean, sd]} -> bounded z-scores */
-export const standardise = (t, stats) => TRAITS.map(k => Math.max(-3, Math.min(3, (t[k] - stats[k][0]) / (stats[k][1] || 1))));
+export const standardise = (t, stats, traits = TRAITS) => traits.map(k => Math.max(-3, Math.min(3, (t[k] - stats[k][0]) / (stats[k][1] || 1))));
 /** Traits both share and that are unusual, in words. */
-export function shared(a, b, k = 3) { return TRAITS.map((t, i) => ({ t, s: a[i] * b[i] > 0 ? Math.min(Math.abs(a[i]), Math.abs(b[i])) - 0.4 * Math.abs(a[i] - b[i]) : 0, hi: a[i] > 0, quiet: a[i] < 0 && ['alliteration', 'innerRhyme', 'traceShare', 'pentameter', 'tripleTime', 'opening', 'midPause'].includes(t) })).filter(x => x.s > .35 && !x.quiet)   // an absence is a weak reason, so it is counted but not shown
-    .sort((x, y) => y.s - x.s).slice(0, k).map(x => TRAIT_WORDS[x.t][+x.hi]); }
+export const QUIET = ['alliteration', 'innerRhyme', 'traceShare', 'pentameter', 'tripleTime', 'opening', 'midPause'];
+export function shared(a, b, k = 3, { traits = TRAITS, says = TRAIT_WORDS, quiet = QUIET } = {}) { return traits.map((t, i) => ({ t, s: a[i] * b[i] > 0 ? Math.min(Math.abs(a[i]), Math.abs(b[i])) - 0.4 * Math.abs(a[i] - b[i]) : 0, hi: a[i] > 0, quiet: a[i] < 0 && quiet.includes(t) })).filter(x => x.s > .35 && !x.quiet)   // an absence is a weak reason, so it is counted but not shown
+    .sort((x, y) => y.s - x.s).slice(0, k).map(x => says[x.t][+x.hi]); }
