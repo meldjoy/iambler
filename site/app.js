@@ -22,17 +22,20 @@ That finds no object worth its constancy?
 
 Thou chosen sister of the Spirit,
 That gazes on thee till in thee it pities ...`;
-const OCTAVA = `¿Por qué volvéis a la memoria mía,
-tristes recuerdos del placer perdido,
-a aumentar la ansiedad y la agonía
-de este desierto corazón herido?
-¡Ay!, que de aquellas horas de alegría
-le quedó al corazón sólo un gemido,
-y el llanto que al dolor los ojos niegan
-lágrimas son de hiel que el alma anegan.`;
-const samples = { en: { title: 'To the Moon', text: SAMPLE, word: 'gazing' }, es: { title: 'A Teresa', text: OCTAVA, word: 'gemido' } };
+const ROMANCE = `¿Cuándo, númenes divinos,
+dulcísimos cisnes, cuándo
+merecieron mis descuidos
+ocupar vuestros cuidados?
+
+¿De dónde a mí tanto elogio?
+¿De dónde a mí encomio tanto?
+¿Tanto pudo la distancia
+añadir a mi retrato?`;
+const samples = { en: { title: 'To the Moon', text: SAMPLE, word: 'gazing' }, es: { title: 'Númenes divinos', text: ROMANCE, word: 'distancia' } };
 
 let poem, dirty = false, timer = 0, lex = null, rhyme = null, groups = null, freq = null, stats = null, index = null, poets = null, stress = {}, showBeats = true, auto = true, saving = Promise.resolve();
+/** A country filter must work in every language or none. Most English poets have no country recorded yet, so it stays off. */
+const byCountry = false;
 const packs = {}, own = { en: {}, es: {} }, stressKey = () => lang === 'es' ? 'stress-es' : 'stress';
 const blank = () => ({ id: store.newId(), lang, title: '', text: '', created: Date.now(), updated: Date.now(), rev: 0, trail: [], at: 0, kept: [], versions: [] });
 const channel = 'BroadcastChannel' in self ? new BroadcastChannel('iambler') : null;
@@ -143,7 +146,7 @@ async function drawWord() {
 const life = p => p.born && p.died ? t('{0} to {1}', p.born, p.died) : p.born ? t('born {0}', p.born) : p.age || '';
 const record = s => index?.[s.n]?.title === s.title && index[s.n].poet === s.poet ? index[s.n] : index?.find(p => p.title === s.title && p.poet === s.poet);
 function walk(f, z, skip) {
-  const [a, b] = ($('era').value || '0-9999').split('-').map(Number), Es = lang === 'es', place = Es ? $('place').value : '', yr = w => Es ? w[5] : w[1], ok = p => !skip.has(p.poet) && (!$('era').value || (yr(p.who) >= a && yr(p.who) < b)) && (!place || p.who[3] === place);
+  const [a, b] = ($('era').value || '0-9999').split('-').map(Number), Es = lang === 'es', place = byCountry ? $('place').value : '', yr = w => Es ? w[5] : w[1], ok = p => !skip.has(p.poet) && (!$('era').value || (yr(p.who) >= a && yr(p.who) < b)) && (!place || p.who[3] === place);
   return lineage(f, z, index, stats.weights, { limit: 5, filter: ok, habits: Es ? { traits: es.TRAITS, says: es.TRAIT_WORDS, quiet: es.QUIET } : undefined }).map(r => { const n = r.near[0].p, w = n.who; return { poet: r.poet, born: w[1], died: w[2], nat: w[3], note: w[4], lang, age: Es ? w[6] : '', by: yr(w), n: n.n, title: n.title, lines: n.lines, because: Es ? r.because.map(inSpanish) : r.because }; }).sort((x, y) => y.by - x.by);
 }
 function begin() {
@@ -242,9 +245,10 @@ async function data() {
 const fixed = []; { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n; n = w.nextNode();) { const s = n.data.trim(); if (s && Object.hasOwn(ES, s)) fixed.push([n, s, n.data]); } }
 const attrs = [...document.querySelectorAll('[placeholder],[aria-label]')].flatMap(e => ['placeholder', 'aria-label'].filter(a => Object.hasOwn(ES, e.getAttribute(a) || '')).map(a => [e, a, e.getAttribute(a)]));
 let started = false;
+
 /** The page speaks the language of the poem that is open. */
 function setLang(k) {
-  if (started && lang === k) return; started = true; lang = k; document.documentElement.lang = text.lang = title.lang = k; $('lang').value = k; $('place').parentElement.hidden = k !== 'es'; $('tiekey').hidden = k !== 'es'; stress = own[k];
+  if (started && lang === k) return; started = true; lang = k; document.documentElement.lang = text.lang = title.lang = k; $('lang').value = k; $('place').parentElement.hidden = !byCountry; $('tiekey').hidden = k !== 'es'; stress = own[k];
   for (const [n, s, raw] of fixed) n.data = raw.replace(s, t(s)); for (const [e, a, s] of attrs) e.setAttribute(a, t(s));
   use(packs[k]); store.setting('lang', k).catch(() => {}); queueMicrotask(data);
 }
