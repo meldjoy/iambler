@@ -175,6 +175,30 @@ function coachLine(f, r, m) {
   const fits = here && !off && (!big || got >= low && (x.feet ? got <= big + 1 : x.syl.includes(got))), note = forms.note(f, i), lean = x.with ?? x.again ?? x.end;
   return el('div', { className: 'coach' }, el('div', { className: 'row' }, i < N ? jump(i, f.lines ? t('Line {0} of {1}', i + 1, f.lines) : t('Line {0}', i + 1), 'jump head') : el('strong', { textContent: f.lines ? t('Line {0} of {1}', i + 1, f.lines) : t('Line {0}', i + 1) }), beats), el('p', { textContent: [state, fits && (x.with !== undefined || x.again !== undefined || x.end !== undefined) ? t('It keeps the pattern.') : goal].filter(Boolean).join(' ') }), lean !== undefined && lean !== i ? el('p', {}, jump(lean, t('Go to line {0}', lean + 1))) : null, note ? el('p', { className: 'note', textContent: note }) : null);
 }
+/* A kept poet joins the coaching: their own lines at the same spot in the same form, word for word. */
+const poemText = new Map(); let voiceAt = 0, voiceFor = '', voices = true;
+async function stanzasOf(L, n) { const k = L + n; if (!poemText.has(k)) { const S = await fetch(L === 'es' ? `data/es/poems/${n % 12}.json` : `data/poems/${n % 60}.json`).then(x => { if (!x.ok) throw 0; return x.json(); }); poemText.set(k, S.find(x => x[0] === n)[1]); } return poemText.get(k); }
+const neat = s => s.replace(/\s*\[\s*\d*\s*\]?\s*$/, '').replace(/[\s.]+$/, '');   // titles sometimes keep a footnote mark
+const asStop = p => ({ poet: p.poet, n: p.n, title: p.title, lines: p.lines, lang, born: p.who[1], died: p.who[2], age: lang === 'es' ? p.who[6] : '' });
+/** Poems by the kept poets that help with form f: the same form first, then a near one, then whatever moves most like it. */
+function voicesFor(f) {
+  const names = [...new Set(poem.kept.filter(k => (k.lang || 'en') === lang).map(k => k.poet))]; if (!names.length || !index) return null; const by = packs[lang].byForm, all = [];
+  const take = (ids, how) => { const Q = names.map(n => (ids || []).filter(i => index[i]?.poet === n)); for (let r = 0; r < 12; r++) for (const q of Q) if (q[r] !== undefined) all.push({ p: index[q[r]], how, id: how === 'same' ? f.id : forms.kin(lang, f.id).find(k => by[k]?.includes(q[r])) }); };
+  take(by[f.id], 'same'); if (!all.length) take(forms.kin(lang, f.id).flatMap(k => by[k] || []), 'kin'); if (all.length) return all;
+  const feet = f.feet?.[0], syl = [f.syl?.[0] ?? 0].flat(), scheme = forms.pattern(f).split(' ')[0], N = f.lines || 0, near = p => (f.meter && p.metre.family === f.meter ? 2 : 0) + (feet && p.metre.feet === feet || syl.includes(p.metre.feet) ? 2 : 0) + (scheme && p.rhyme.stanza === scheme ? 3 : 0);
+  return names.flatMap(n => { const best = index.filter(p => p.poet === n).map(p => [near(p), p]).sort((a, b) => b[0] - a[0])[0]; return best ? [{ p: best[1], how: 'far', why: [f.meter && best[1].metre.family === f.meter && t('the same kind of meter'), (feet && best[1].metre.feet === feet || syl.includes(best[1].metre.feet)) && t('lines of the same length'), scheme && best[1].rhyme.stanza === scheme && t('the same rhyme pattern')].filter(Boolean) }] : []; });
+}
+function voiceBox(f, i) {
+  const L = lang, pk = packs[L]; if (!pk?.index) return null; if (!poem.kept.some(k => (k.lang || 'en') === L)) return el('p', { className: 'key', tx: 'Keep a poet you like from your path, and lines of theirs can join the coaching here.' });
+  const show = on => { voices = on; store.setting('voices', on).catch(() => {}); drawForms(); }; if (!voices) return el('div', { className: 'row' }, el('button', { className: 'chip quiet', tx: 'Show lines by poets you kept', onclick: () => show(true) }));
+  if (!pk.byForm) { pk.byForming ??= fetch(L === 'es' ? 'data/es/forms.json' : 'data/forms.json').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => ({})).then(x => { pk.byForm = x; drawForms(); }); return null; }
+  const key = poem.id + L + f.id + poem.kept.map(k => k.poet).join(); if (voiceFor !== key) { voiceFor = key; voiceAt = 0; } const V = voicesFor(f); if (!V?.length) return null;
+  const v = V[voiceAt % V.length], s = asStop(v.p), g = v.id ? forms.formById(L, v.id) : null, hide = el('button', { className: 'chip quiet', tx: 'Hide', onclick: () => show(false) }), more = V.length > 1 ? el('button', { className: 'chip', tx: 'Show another', onclick: () => { voiceAt++; drawForms(); } }) : null, read = el('button', { className: 'chip', tx: 'Read the whole poem', onclick: () => readPoem(s) }), row = el('div', { className: 'row' }, ...[more, read, hide].filter(Boolean));
+  if (v.how === 'far') return el('div', { className: 'voice' }, el('strong', { textContent: t('A poem by {0}', s.poet) }), el('blockquote', {}, ...s.lines.map(l => el('p', { textContent: l }))), el('p', { className: 'key', textContent: `${t('From “{0}”.', neat(s.title))} ${t('Nothing here by the poets you kept reads clearly as {0}.', f.said)}${v.why.length ? ' ' + t('This one shares {0}.', v.why.join(t(' and '))) : ''}` }), row);
+  const T = poemText.get(L + s.n); if (!T) { stanzasOf(L, s.n).then(drawForms, () => {}); return el('p', { className: 'key', textContent: t('Finding lines by {0}', s.poet) }); }
+  const all = T.flat().filter(l => words(l).length), at = forms.passage(g, i, all.length); if (!at) return null;
+  return el('div', { className: 'voice' }, el('strong', { textContent: t('{0} at line {1}', s.poet, at.at + 1) }), el('blockquote', {}, ...all.slice(at.from, at.to).map((l, k) => el('p', { className: at.from + k === at.at ? 'here' : '', textContent: l }))), el('p', { className: 'key', textContent: t(at.to - at.from > 1 ? 'Lines {0} to {1} of “{2}”, {3}.' : 'Line {0} of “{2}”, {3}.', at.from + 1, at.to, neat(s.title), g.said) }), row);
+}
 /** The setting under the title. */
 function drawAim() {
   const s = $('aim'); if (!s) return; const want = lang + forms.FORMS[lang].length; if (s.dataset.for !== want) { s.dataset.for = want; s.replaceChildren(new Option(t('whatever comes'), ''), ...forms.FORMS[lang].filter(f => !f.own).map(f => new Option(f.said, f.id))); }
@@ -189,7 +213,7 @@ function drawForms() {
     out.push(el('div', { className: 'row' }, el('h2', { textContent: t('Writing {0}', pick.said) }), el('button', { className: 'chip quiet', tx: 'Stop coaching', onclick: () => follow('') })), el('p', { textContent: `${pick.about} ${cap(shapeOf(pick, r?.variant))}.` })); if (pick.lines) out.push(track(r || { off: [], variant: 0 }, pick, N));
     if (over) out.push(el('p', { textContent: t('This form ends at line {0}. You have {1} lines.', pick.lines, N) })); else if (good) out.push(el('p', { className: 'cheer', textContent: forms.say(lang, pick, { is: 'done' }) })); else { const c = coachLine(r?.f || pick, r, m); if (c) out.push(c); }
     if (miss.length) out.push(el('p', { className: 'key', tx: 'To come back to' }), el('ul', { className: 'miss' }, ...miss.slice(0, 3).map(o => el('li', {}, jump(o.line, missOf(o, r, m)))), ...(miss.length > 3 ? [el('li', { textContent: t('And {0} more.', miss.length - 3) })] : [])));
-    const [more, key, ...rest] = aboutForm(pick); out.push(el('div', { className: 'row' }, more, key), ...rest);
+    const V = voiceBox(pick, Math.min(at.i, pick.lines ? pick.lines - 1 : at.i)); if (V) out.push(V); const [more, key, ...rest] = aboutForm(pick); out.push(el('div', { className: 'row' }, more, key), ...rest);
   } else if (S.length) {
     const r = S.find(x => x.id === formOpen) || S[0], done = forms.tone(r, S).is === 'done';
     out.push(el('h2', { textContent: cheer(r, S) }), el('div', { className: 'row' }, ...(S.length < 2 ? [] : S).map(x => el('button', { className: 'chip', textContent: x.f.name, aria: { pressed: String(x === r) }, onclick: () => { formOpen = x.id; drawForms(); } })), button), el('p', { textContent: `${r.f.about} ${cap(shapeOf(r.f, r.variant))}.` }));
@@ -272,10 +296,10 @@ function onward(s) {
   if (!stops.length) { toast('No one else from that time is close. Try any time.'); return; }
   poem.trail = [...poem.trail.slice(0, poem.at + 1), { from: s.poet, stops }]; poem.at = poem.trail.length - 1; touch(); drawPath(); $('ptitle').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
-function keepPoet(s) { const i = poem.kept.findIndex(k => k.poet === s.poet); if (i < 0) poem.kept.push(s); else poem.kept.splice(i, 1); touch(); drawPath(); }
+function keepPoet(s) { const i = poem.kept.findIndex(k => k.poet === s.poet); if (i < 0) poem.kept.push(s); else poem.kept.splice(i, 1); touch(); drawPath(); drawForms(); }
 async function readPoem(s) {
   const far = (s.lang || 'en') !== lang, r = far ? s : record(s); if (!r) { toast('That poem is no longer in the collection.'); return; }
-  try { const S = await fetch((s.lang || 'en') === 'es' ? `data/es/poems/${r.n % 12}.json` : `data/poems/${r.n % 60}.json`).then(x => x.json()), st = S.find(x => x[0] === r.n)[1], b = el('div', { className: 'poem' }); st.forEach((v, i) => { if (i) b.append(el('p', { className: 'gap' })); v.forEach(l => b.append(el('p', { textContent: l }))); }); dialog(s.title, el('p', { textContent: [s.poet, life(s)].filter(Boolean).join(', ') }), b); }
+  try { const st = await stanzasOf(s.lang || 'en', r.n), b = el('div', { className: 'poem' }); st.forEach((v, i) => { if (i) b.append(el('p', { className: 'gap' })); v.forEach(l => b.append(el('p', { textContent: l }))); }); dialog(s.title, el('p', { textContent: [s.poet, life(s)].filter(Boolean).join(', ') }), b); }
   catch { toast('That poem could not be loaded. Check your connection and try again.'); }
 }
 function beatDash() { const l = text.value.split('\n').find(l => words(l).length > 2), r = l && lex ? (lang === 'es' ? es.scanPoem(text.value.split('\n').filter(x => words(x).length), lex).lines[0] : scanLine(l, lex, { limit: 1 }).readings[0]) : null; return r ? lang === 'es' ? Array.from({ length: r.count }, (_, i) => r.at.includes(i + 1) ? 's' : 'w') : [...r.beats] : [...'wsws']; }
@@ -389,7 +413,7 @@ $('lang').onchange = async e => {
   poem.lang = k; poem.trail = []; poem.at = 0; show(poem, true); drawWord(); touch(); toast(k === 'es' ? 'This poem is now read as Spanish.' : 'This poem is now read as English.');
 };
 (async () => {
-  await store.open(); own.en = (await store.setting('stress').catch(() => null)) || {}; own.es = (await store.setting('stress-es').catch(() => null)) || {}; if (await store.setting('beats').catch(() => null) === false) { showBeats = false; $('beats').setAttribute('aria-pressed', 'false'); }
+  await store.open(); own.en = (await store.setting('stress').catch(() => null)) || {}; own.es = (await store.setting('stress-es').catch(() => null)) || {}; voices = await store.setting('voices').catch(() => null) !== false; if (await store.setting('beats').catch(() => null) === false) { showBeats = false; $('beats').setAttribute('aria-pressed', 'false'); }
   if (await store.setting('autosave').catch(() => null) === false) setAuto(false, true);
   const lost = store.rescue(); if (lost) { const now = await store.get(lost.id); if (!now || lost.updated > now.updated) { lost.rev = now?.rev || 0; await store.put(lost).catch(() => {}); } store.clearEmergency(); }
   const last = await store.setting('last').catch(() => null), all = await store.list().catch(() => []), p = all.find(x => x.id === last) || all[0];

@@ -122,6 +122,15 @@ export function say(lang, f, x) {
 }
 /** The coach's note on line i of form f, if it has one. A stanza form repeats its notes, except the opening one. */
 export const note = (f, i) => f.lines ? f.notes[i] || '' : i && !(i % f.stanza) && !f.pantoum && f.id !== 'limerick' ? '' : f.notes[i % f.stanza] || (f.stanza < 3 ? f.notes[i] || '' : '');
+const SONNETS = { en: ['shakespearean', 'petrarchan', 'spenseriansonnet', 'sonnet'], es: ['soneto', 'sonetoingles', 'sonetoalejandrino', 'sonetolibre'] };
+/** Forms close enough to stand in when nobody wrote the one asked for: one kind of sonnet for another. */
+export const kin = (lang, id) => SONNETS[lang].includes(id) ? SONNETS[lang].filter(x => x !== id) : [];
+/** The lines of another poem in form f, N lines long, that match line i of a draft: {from, to, at}, counted from 0. */
+export function passage(f, i, N) {
+  if (f.lines) { if (i >= N) return null; const b = [0, ...spaces(f), f.lines].sort((x, y) => x - y), k = b.findLastIndex(x => x <= i); return { from: b[k], to: Math.min(N, b[k + 1] ?? N), at: i }; }
+  const size = f.stanza < 3 ? 4 : f.stanza, block = Math.floor(i / size), last = Math.max(0, Math.floor(N / size) - 1), at = Math.min(block, last) * size + i % size; if (at >= N) return null;
+  let from = at - i % size, to = Math.min(N, from + size); if (size > 5) { from = Math.max(from, Math.min(at - 1, to - 4)); to = Math.min(to, from + 4); } return { from, to, at };
+}
 /** The beats a line of this length usually has: 'wswswswsws'. Empty when only syllables count. */
 export const beatsFor = w => w.feet ? (w.meter === 'iambic' ? 'ws' : 'wws').repeat(w.feet) : '';
 export const formById = (lang, id) => FORMS[lang].find(f => f.id === id) || null;

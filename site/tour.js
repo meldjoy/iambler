@@ -8,7 +8,7 @@ const STOPS = [
   { at: () => [$('aim')?.closest('p')], title: 'Name your form, or don’t', text: 'Leave this on “whatever comes” to write freely. Pick a sonnet, a haiku or any other form, and Iambler will coach you toward it line by line.' },
   { at: () => [$('forms')], title: 'See what it is becoming', text: 'As your lines take shape, forms they could become appear here. When you are being coached, press any note to go straight to that line.' },
   { at: () => [$('word')], title: 'Look into a word', text: 'Put your cursor in a word to see its stress, synonyms and rhymes. They come from dictionaries, and nothing goes into your poem unless you press it.' },
-  { at: () => [$('go')?.closest('.row')], title: 'Find your poets', text: 'With three lines or more, walk back through time to poets whose lines move the way yours do. Read them, keep the ones you like, or walk on from there.' },
+  { at: () => [$('go')?.closest('.row')], title: 'Find your poets', text: 'With three lines or more, walk back through time to poets whose lines move the way yours do. Keep the ones you like, and lines of theirs can join your coaching.' },
   { at: () => [$('open'), $('new')], title: 'Your poems stay with you', text: 'Poems are saved in this browser, on this device. Open “Your poems” to go back to one or to download a backup.' },
 ];
 function rows(a, b, left = 6, right = 6) { const L = [...document.querySelectorAll('#front>div')].filter(d => d.querySelector('i')).slice(a, b); return L.length ? Object.assign(L, { left, right }) : [$('sheet')]; }
