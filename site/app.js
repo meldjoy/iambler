@@ -86,7 +86,7 @@ function analyse() {
   const lines = text.value.split('\n'), front = $('front'), back = $('back'); front.textContent = back.textContent = '';
   const real = lines.filter(l => words(l).length), whole = lex && real.length ? (lang === 'es' ? es.scanPoem(real, lex) : scanPoem(real, lex)) : null; let k = 0;
   const letters = []; if (lang === 'es') { if (whole) { const ix = lines.map((l, i) => words(l).length ? i : -1).filter(i => i >= 0), R = es.scheme(ix.map(i => words(lines[i]).at(-1).w)), big = whole.keep[0] > 8 || (!whole.keep.length && whole.lines.some(r => r.count > 8)); ix.forEach((i, j) => letters[i] = big && R.s[j] !== 'x' ? R.s[j].toUpperCase() : R.s[j]); letters.by = R.by; } } else if (rhyme) { let from = 0; const flush = to => { const ix = []; for (let i = from; i < to; i++) if (words(lines[i]).length) ix.push(i); if (ix.length > 1) { const s = scheme(ix.map(i => words(lines[i]).at(-1).w), rhyme, .8, true); ix.forEach((i, j) => letters[i] = s[j]); } from = to + 1; }; lines.forEach((l, i) => { if (!l.trim()) flush(i); }); flush(lines.length); }
-  let tr = 0, penta = 0; const beatsOf = []; shown = [];
+  let tr = 0, penta = 0; const beatsOf = []; shown = []; lineInfo = []; let verse = 0; hideTip();
   lines.forEach((l, li) => {
     const f = el('div'), b = el('div'), W = words(l); let at = 0, r = null, t0 = null;
     if (whole && W.length && lang === 'es') { r = whole.lines[k++]; if (whole.metre === 'free' && es.eleven(r)) { t0 = { from: 0, to: W.length - 1 }; tr++; } } else if (whole && W.length) { r = whole.metre === 'free' ? scanLine(l, lex, { limit: 2 }).readings[0] : whole.lines[k]; k++; if (!r?.syl) r = null; if (whole.metre === 'free') { t0 = traceOf(l); if (t0) { tr++; if (t0.metre === 'iambic' && t0.feet >= 5) penta++; } } }
@@ -98,11 +98,12 @@ function analyse() {
     });
     f.append(l.slice(at) || (W.length ? '' : '\u200b')); b.append(l.slice(at) || (W.length ? '' : '\u200b'));
     if (r) f.append(el('span', { className: 'gut', title: letters[li] && letters[li] !== 'x' ? t('{0} syllables, rhyme {1}', r.count ?? r.syl.length, letters[li]) : t('{0} syllables', r.count ?? r.syl.length) }, String(r.count ?? r.syl.length), el('b', { textContent: letters[li] && letters[li] !== 'x' ? letters[li] : '' })));
+    if (!l.trim()) verse++; if (W.length) { lineInfo.push({ f, b, n: r ? r.count ?? r.syl.length : 0, letter: letters[li], verse: lang === 'es' ? 0 : verse, end: W.at(-1).text, shape: lang === 'en' && r?.metre && whole?.metre !== 'free' ? metreName(r.metre, r.feet) : '' }); f.append(el('span', { className: 'num', textContent: lineInfo.length, aria: { hidden: 'true' } })); }
     if (W.length) shown.push(r ? r.count ?? r.syl.length : 0);
     if (r) beatsOf.push(lang === 'es' ? Array.from({ length: r.count }, (_, i) => r.at.includes(i + 1) ? 's' : 'w').join('') : r.beats);
     front.append(f); back.append(b);
   });
-  drawForms(); drawLand(beatsOf); text.style.height = 'auto'; text.style.height = Math.max(300, front.scrollHeight, text.scrollHeight) + 'px'; $('sheet').classList.toggle('off', !showBeats);
+  markNow(); drawForms(); drawLand(beatsOf); text.style.height = 'auto'; text.style.height = Math.max(300, front.scrollHeight, text.scrollHeight) + 'px'; $('sheet').classList.toggle('off', !showBeats);
   if (lang === 'es') { $('sum').textContent = whole ? real.length < 2 ? t('Add another line and the meter will start to show.') : reading(whole, letters, tr) : ''; return; }
   const feet = whole ? Object.entries(whole.feet.reduce((a, f) => (a[f] = (a[f] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1])[0] : null;
   $('sum').textContent = !lex ? '' : !whole ? '' : real.length < 2 ? 'Add another line and the meter will start to show.' : whole.metre === 'iambic' && real.length >= 4 && whole.feet.filter((f, i) => f === (i % 2 ? 3 : 4)).length / real.length > .7 ? 'This moves in ballad meter: four beats, then three.' : whole.metre !== 'free' ? (feet[1] / real.length > .6 ? `This moves in ${metreName(whole.metre, +feet[0])}.` : `This moves in ${whole.metre} feet, with lines of different lengths.`) : tr ? `Free verse, with ${tr === 1 ? 'one line that leans' : tr + ' lines that lean'} into a meter${penta ? `, ${penta === 1 ? 'one' : penta} of them pentameter`.replace('one of them', 'and it is') : ''}.` : 'Free verse, with no steady meter.';
@@ -136,6 +137,23 @@ function aboutForm(f) {
 }
 /** One friendly line, no surer than the evidence. */
 const cheer = (r, S) => forms.say(lang, r.f, forms.tone(r, S));
+let lineInfo = [], tipT, tipAt = -1; const hideTip = () => { clearTimeout(tipT); tipAt = -1; $('tip')?.setAttribute('hidden', ''); light(-1); };
+/** Lights one line of the poem. */
+function light(i) { document.querySelectorAll('.mirror>.lit').forEach(x => x.classList.remove('lit')); lineInfo[i]?.b.classList.add('lit'); }
+/** Bold number on the line being written. */
+function markNow() { const c = lineAt(); lineInfo.forEach((x, i) => x.f.classList.toggle('now', i === c.i && !c.empty && document.activeElement === text)); }
+/** What a line does, for a pointer resting on it: coaching if a form is chosen, otherwise its length and rhyme. */
+function tipFor(i) {
+  const x = lineInfo[i], f = poem.form && forms.formById(lang, poem.form); if (f) { const m = forms.measure(text.value.split('\n').slice(0, 160).join('\n'), lang, lex, rhyme), N = m.lines.length; if (!f.lines || i < f.lines) { const r = forms.against(f, m, f.lines ? Math.min(N, f.lines) : N); return coachLine(r?.f || f, r, m, i); } return el('p', { textContent: t('This form ends at line {0}. You have {1} lines.', f.lines, N) }); }
+  const same = y => x.letter && x.letter !== 'x' && y.letter === x.letter && y.verse === x.verse, back = lineInfo.slice(0, i).findLastIndex(same), j = back >= 0 ? back : lineInfo.findIndex((y, k) => k > i && same(y));
+  return el('div', {}, el('strong', { textContent: t('Line {0}', i + 1) }), el('p', { textContent: cap([t('{0} syllables', x.n), x.shape, j >= 0 ? t('rhymes with line {0}, {1}', j + 1, quoted(lineInfo[j].end)) : ''].filter(Boolean).join(', ')) + '.' }));
+}
+function hover(e) {
+  if (e.pointerType === 'touch' || !lex) return; const i = lineInfo.findIndex(x => { const r = x.f.getBoundingClientRect(); return e.clientY >= r.top && e.clientY < r.bottom; }); if (i === tipAt) return; hideTip(); if (i < 0 || !lineInfo[i].n) return; tipAt = i; light(i);
+  tipT = setTimeout(() => { const b = $('tip'), c = lineInfo[i] && tipFor(i); if (!b || !c) return; b.replaceChildren(c); b.style.top = lineInfo[i].f.offsetTop + lineInfo[i].f.offsetHeight + 'px'; b.hidden = false; }, 350);
+}
+/** Puts the cursor at the end of written line i. */
+function goTo(i) { let at = 0, k = -1; for (const l of text.value.split('\n')) { if (words(l).length && ++k === i) { text.focus(); text.setSelectionRange(at + l.length, at + l.length); return; } at += l.length + 1; } }
 let formOpen = null, formWas = '', shown = [];   // shown: the syllable counts in the margin
 const cap = s => s[0].toUpperCase() + s.slice(1), quoted = w => lang === 'es' ? `«${w}»` : `“${w}”`;
 const lengthOf = w => w.feet ? metreName(w.meter, w.feet) : w.syl ? t(w.syl.length > 1 ? '{0} syllables' : w.syl[0] === 1 ? '{0} syllable' : '{0} syllables', w.syl.join(t(' or '))) : '';
@@ -152,8 +170,8 @@ const missOf = (o, r, m) => { const n = o.line + 1, w = forms.wants(r.f, o.line)
 /** Which line is the cursor in? Counted among written lines; empty: it is waiting for a new one. */
 function lineAt() { const L = text.value.split('\n'), n = text.value.slice(0, text.selectionStart).split('\n').length - 1, i = L.slice(0, n).filter(l => words(l).length).length; return { i, empty: !words(L[n] || '').length }; }
 /** Coaching on one line: its beat, how far along it is, what it should end on, and what this spot in the form is for. */
-function coachLine(f, r, m) {
-  const c = lineAt(), N = m.lines.length, i = Math.min(c.i, N), x = forms.next({ f, variant: r?.variant || 0 }, i); if (!x) return null;
+function coachLine(f, r, m, on = -1) {
+  const c = on < 0 ? lineAt() : { i: on, empty: false }, N = m.lines.length, i = Math.min(c.i, N), x = forms.next({ f, variant: r?.variant || 0 }, i); if (!x) return null;
   const here = i < N && !(c.empty && c.i >= N), got = here ? shown[i] || m.count(i) : 0, B = forms.beatsFor(x), sizes = x.syl || [B.length], big = Math.max(...sizes), low = x.meter === 'anapestic' ? big - x.feet + 1 : x.feet ? big - 1 : Math.min(...sizes), off = r?.off.find(o => o.line === i && (o.kind !== 'length' || got >= low)), beats = el('span', { className: 'beats', aria: { hidden: 'true' } });
   for (let k = 0; k < (big || 0); k++) beats.append(el('u', { className: (B[k] === 's' ? 's' : '') + (k < (got >= low ? big : got) ? '' : ' todo') }));
   const goal = x.again !== undefined ? t('Repeat line {0}: {1}.', x.again + 1, quoted(m.lines[x.again].trim())) : x.end !== undefined ? t('End on the word {0}.', quoted(m.ends[x.end])) : x.with !== undefined ? t('Rhyme with line {0}, {1}.', x.with + 1, quoted(m.ends[x.with])) : x.fresh ? t('Its ending starts a new rhyme.') : x.free && f.rhyme && !f.unrhymed && !/^x+$/.test(f.rhyme[0]) ? t('It does not need to rhyme.') : '';
@@ -170,10 +188,11 @@ function drawForms() {
   drawAim(); const box = $('forms'); if (!box) return; if (!lex || lang === 'en' && !rhyme) { box.hidden = true; return; } box.hidden = false;
   const m = forms.measure(text.value.split('\n').slice(0, 160).join('\n'), lang, lex, rhyme), pick = poem.form && forms.formById(lang, poem.form), S = pick ? [] : forms.suggest(m), out = [], button = el('button', { className: 'chip quiet', tx: 'See all forms', onclick: chooseForm });
   if (pick) {
-    const N = m.lines.length, over = pick.lines && N > pick.lines, r = N ? forms.against(pick, m, over ? pick.lines : N) : null, at = lineAt(), miss = r ? r.off.filter(o => !(o.line === at.i && !at.empty)) : [], good = r && !over && forms.finished(r) && !r.off.length;
+    const N = m.lines.length, over = pick.lines && N > pick.lines, r = N ? forms.against(pick, m, over ? pick.lines : N) : null; if (r) for (let i = 0; i < r.n; i++) { const w = forms.wants(r.f, i); if (w.meter === 'iambic' && shown[i] > 2 * w.feet + 1 && !r.off.some(o => o.line === i && o.kind === 'length')) r.off.push({ line: i, kind: 'length' }); } r?.off.sort((a, b) => a.line - b.line);
+    const at = lineAt(), miss = r ? r.off.filter(o => !(o.line === at.i && !at.empty)) : [], good = r && !over && forms.finished(r) && !r.off.length;
     out.push(el('div', { className: 'row' }, el('h2', { textContent: t('Writing {0}', pick.said) }), el('button', { className: 'chip quiet', tx: 'Stop coaching', onclick: () => follow('') })), el('p', { textContent: `${pick.about} ${cap(shapeOf(pick, r?.variant))}.` })); if (pick.lines) out.push(track(r || { off: [], variant: 0 }, pick, N));
     if (over) out.push(el('p', { textContent: t('This form ends at line {0}. You have {1} lines.', pick.lines, N) })); else if (good) out.push(el('p', { className: 'cheer', textContent: forms.say(lang, pick, { is: 'done' }) })); else { const c = coachLine(r?.f || pick, r, m); if (c) out.push(c); }
-    if (miss.length) out.push(el('p', { className: 'key', tx: 'To come back to' }), el('ul', { className: 'miss' }, ...miss.slice(0, 3).map(o => el('li', { textContent: missOf(o, r, m) })), ...(miss.length > 3 ? [el('li', { textContent: t('And {0} more.', miss.length - 3) })] : [])));
+    if (miss.length) out.push(el('p', { className: 'key', tx: 'To come back to' }), el('ul', { className: 'miss' }, ...miss.slice(0, 3).map(o => el('li', {}, el('button', { className: 'jump', textContent: missOf(o, r, m), onclick: () => goTo(o.line), onpointerenter: () => light(o.line), onpointerleave: () => light(-1), onfocus: () => light(o.line), onblur: () => light(-1) }))), ...(miss.length > 3 ? [el('li', { textContent: t('And {0} more.', miss.length - 3) })] : [])));
     const [more, key, ...rest] = aboutForm(pick); out.push(el('div', { className: 'row' }, more, key), ...rest);
   } else if (S.length) {
     const r = S.find(x => x.id === formOpen) || S[0], done = forms.tone(r, S).is === 'done';
@@ -320,10 +339,10 @@ document.querySelectorAll('.say').forEach(b => b.addEventListener('click', feedb
 
 /* ---------- controls ---------- */
 text.addEventListener('input', () => { poem.text = text.value; touch(); later(); }); title.addEventListener('input', () => { poem.title = title.value; touch(); });
-let wT; const selected = () => { clearTimeout(wT); wT = setTimeout(() => { if (document.activeElement === text) { if (poem?.form) drawForms(); const c = caret(); if (c?.start !== cur?.start || c?.text !== cur?.text) drawWord(); } }, 120); }; document.addEventListener('selectionchange', selected); text.addEventListener('keyup', selected); text.addEventListener('click', selected);
+let wT; const selected = () => { clearTimeout(wT); wT = setTimeout(() => { markNow(); if (document.activeElement === text) { if (poem?.form) drawForms(); const c = caret(); if (c?.start !== cur?.start || c?.text !== cur?.text) drawWord(); } }, 120); }; document.addEventListener('selectionchange', selected); text.addEventListener('keyup', selected); text.addEventListener('click', selected);
 $('new').onclick = async () => { if (!await leave()) return; show(blank()); text.focus(); }; $('open').onclick = library; $('vers').onclick = versions; $('dx').onclick = () => $('dlg').close(); $('dlg').addEventListener('close', () => document.body.append($('toast'))); $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
 $('keep').onclick = () => { if (!poem.text.trim()) return toast('Write something first.'); poem.versions.push({ at: Date.now(), text: poem.text, why: 'kept by you' }); touch(); toast('Version kept.'); };
-$('aim').onchange = e => { follow(e.target.value); text.focus(); }; $('beats').onclick = () => { showBeats = !showBeats; $('beats').setAttribute('aria-pressed', showBeats); $('sheet').classList.toggle('off', !showBeats); store.setting('beats', showBeats).catch(() => {}); }; $('go').onclick = begin; $('save').onclick = () => save(true);
+$('sheet').addEventListener('pointermove', hover); $('sheet').addEventListener('pointerleave', hideTip); text.addEventListener('keydown', hideTip); $('aim').onchange = e => { follow(e.target.value); text.focus(); }; $('beats').onclick = () => { showBeats = !showBeats; $('beats').setAttribute('aria-pressed', showBeats); $('sheet').classList.toggle('off', !showBeats); store.setting('beats', showBeats).catch(() => {}); }; $('go').onclick = begin; $('save').onclick = () => save(true);
 function setAuto(on, quiet) { auto = on; $('auto').checked = on; if (quiet) return; store.setting('autosave', on).catch(() => {}); if (on) { if (dirty) save(); toast('Autosave is on.'); } else toast('Autosave is off. Use Save, or Ctrl or Command S.'); }
 $('auto').onchange = e => setAuto(e.target.checked);
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); dirty = true; save(true).then(() => { if (!dirty) toast('Saved in this browser.'); }); } });
