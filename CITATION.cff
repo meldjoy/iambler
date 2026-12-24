@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use Iambler or its data, please cite it."
+title: "Iambler"
+type: software
+authors:
+  - name: "Meldjoy AI LLC"
+license: AGPL-3.0-or-later
+date-released: 2026-12-22
+repository-code: "https://github.com/meldjoy/iambler"
+url: "https://meldjoy.github.io/iambler/"

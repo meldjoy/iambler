@@ -1,0 +1,1 @@
+{"lines": 12195, "syllables": 125373, "calibration": 36732, "heldout": 9169, "auc": 0.9154, "accuracy": 0.846, "words_tested": 3779, "picks_right_syllable": 0.868, "auc_duration_alone": 0.7864, "auc_loudness_alone": 0.7858, "auc_pitch_alone": 0.685}

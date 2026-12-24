@@ -1,0 +1,19 @@
+Iambler
+Copyright (C) 2026 Meldjoy AI LLC (doing business as Meldjoy)
+
+The code is free software under the GNU Affero General Public License,
+version 3 or any later version. See LICENSE.
+
+Additional terms under section 7(b) of that license: any copy or modified
+version must keep this notice, and must show the following credit, with a
+link to the original project, in the place where it shows its own legal
+notices or credits:
+
+    Based on Iambler by Meldjoy AI LLC
+
+Data files are under other licenses. See THIRD-PARTY-LICENSES.md.
+To credit the data, use the same line and add "CC BY-SA 4.0".
+
+If you run a modified copy that people use over a network, the AGPL asks
+you to offer them its source code. The server's /source address does this;
+set SOURCE_URL to where your version's code can be found.

@@ -1,0 +1,62 @@
+{
+ "mode": "reading",
+ "w": 0.3,
+ "scores": {
+  "4b4v": {
+   "rules": {
+    "syl": 85.4,
+    "line": 49.5,
+    "top3": 56.8,
+    "alternation": 82.2
+   },
+   "hybrid": {
+    "syl": 85.6,
+    "line": 50.4,
+    "top3": 57.2,
+    "alternation": 82.2
+   }
+  },
+  "prosodic": {
+   "rules": {
+    "syl": 89.3,
+    "line": 66.9,
+    "top3": 83.2,
+    "alternation": 71.9
+   },
+   "hybrid": {
+    "syl": 89.1,
+    "line": 67,
+    "top3": 83,
+    "alternation": 71.9
+   }
+  },
+  "antik_de": {
+   "rules": {
+    "syl": 92.9,
+    "line": 79.2,
+    "top3": 86.5,
+    "alternation": 88.4
+   },
+   "hybrid": {
+    "syl": 93,
+    "line": 79.8,
+    "top3": 86.8,
+    "alternation": 88.4
+   }
+  },
+  "epg64": {
+   "rules": {
+    "syl": 91.1,
+    "line": 73.3,
+    "top3": 83.6,
+    "alternation": 88.1
+   },
+   "hybrid": {
+    "syl": 91.3,
+    "line": 73.6,
+    "top3": 83.9,
+    "alternation": 88.1
+   }
+  }
+ }
+}

@@ -1,0 +1,74 @@
+{
+ "en": {
+  "tested": 4000,
+  "syllables": 0.9255,
+  "main_stress": 0.8283,
+  "exact_incl_secondary": 0.7382,
+  "long_words_main_stress": 0.8108,
+  "guess_commonest_pattern": 0.6792
+ },
+ "en_UK": {
+  "tested": 3165,
+  "syllables": 0.9179,
+  "main_stress": 0.8155,
+  "exact_incl_secondary": 0.781,
+  "long_words_main_stress": 0.792,
+  "guess_commonest_pattern": 0.6413
+ },
+ "de": {
+  "tested": 4000,
+  "syllables": 0.9577,
+  "main_stress": 0.8565,
+  "exact_incl_secondary": 0.77,
+  "long_words_main_stress": 0.855,
+  "guess_commonest_pattern": 0.6261
+ },
+ "nl": {
+  "tested": 4000,
+  "syllables": 0.9393,
+  "main_stress": 0.7732,
+  "exact_incl_secondary": 0.7722,
+  "long_words_main_stress": 0.7683,
+  "guess_commonest_pattern": 0.6431
+ },
+ "pt_BR": {
+  "tested": 4000,
+  "syllables": 0.9825,
+  "main_stress": 0.981,
+  "exact_incl_secondary": 0.981,
+  "long_words_main_stress": 0.9811,
+  "guess_commonest_pattern": 0.6947
+ },
+ "sv": {
+  "tested": 1039,
+  "syllables": 0.9663,
+  "main_stress": 0.8749,
+  "exact_incl_secondary": 0.8749,
+  "long_words_main_stress": 0.8611,
+  "guess_commonest_pattern": 0.7191
+ },
+ "nb": {
+  "tested": 526,
+  "syllables": 0.9563,
+  "main_stress": 0.7871,
+  "exact_incl_secondary": 0.7871,
+  "long_words_main_stress": 0.7622,
+  "guess_commonest_pattern": 0.6178
+ },
+ "fi": {
+  "tested": 4000,
+  "syllables": 0.8347,
+  "main_stress": 0.8347,
+  "exact_incl_secondary": 0.7542,
+  "long_words_main_stress": 0.8347,
+  "guess_commonest_pattern": 1.0
+ },
+ "es": {
+  "tested": 4000,
+  "syllables": 0.9812,
+  "main_stress": 0.9795,
+  "exact_incl_secondary": 0.9795,
+  "long_words_main_stress": 0.9795,
+  "guess_commonest_pattern": 0.6621
+ }
+}

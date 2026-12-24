@@ -1,0 +1,207 @@
+{
+ "prose_then_verse": {
+  "4b4v": {
+   "lines": 953,
+   "n": 8673,
+   "dictionary": 66.5,
+   "engine": 88.4,
+   "prose": 88.1,
+   "beat": 88.7,
+   "reading": 89.9
+  },
+  "_overlap": [
+   43
+  ],
+  "epg64": {
+   "lines": 963,
+   "n": 7879,
+   "dictionary": 63.0,
+   "engine": 93.0,
+   "prose": 86.1,
+   "beat": 93.2,
+   "reading": 90.2
+  },
+  "prosodic": {
+   "lines": 1389,
+   "n": 13550,
+   "dictionary": 59.6,
+   "engine": 90.9,
+   "prose": 85.3,
+   "beat": 87.5,
+   "reading": 85.9
+  },
+  "antik_de": {
+   "lines": 2828,
+   "n": 23465,
+   "dictionary": 73.1,
+   "engine": 93.9,
+   "prose": 89.1,
+   "beat": 93.8,
+   "reading": 91.7
+  }
+ },
+ "verse_only": {
+  "4b4v": {
+   "lines": 953,
+   "n": 8673,
+   "dictionary": 66.5,
+   "engine": 88.4,
+   "prose": 70.2,
+   "beat": 88.5,
+   "reading": 90.1
+  },
+  "_overlap": [
+   43
+  ],
+  "epg64": {
+   "lines": 963,
+   "n": 7879,
+   "dictionary": 63.0,
+   "engine": 93.0,
+   "prose": 70.0,
+   "beat": 92.9,
+   "reading": 90.1
+  },
+  "prosodic": {
+   "lines": 1389,
+   "n": 13550,
+   "dictionary": 59.6,
+   "engine": 90.9,
+   "prose": 63.5,
+   "beat": 87.1,
+   "reading": 84.6
+  },
+  "antik_de": {
+   "lines": 2828,
+   "n": 23465,
+   "dictionary": 73.1,
+   "engine": 93.9,
+   "prose": 77.7,
+   "beat": 93.8,
+   "reading": 91.7
+  }
+ },
+ "no_german": {
+  "4b4v": {
+   "lines": 953,
+   "n": 8673,
+   "dictionary": 66.5,
+   "engine": 88.4,
+   "prose": 88.4,
+   "beat": 88.9,
+   "reading": 90.3
+  },
+  "_overlap": [
+   43
+  ],
+  "epg64": {
+   "lines": 963,
+   "n": 7879,
+   "dictionary": 63.0,
+   "engine": 93.0,
+   "prose": 86.6,
+   "beat": 93.2,
+   "reading": 90.0
+  },
+  "prosodic": {
+   "lines": 1389,
+   "n": 13550,
+   "dictionary": 59.6,
+   "engine": 90.9,
+   "prose": 85.4,
+   "beat": 87.8,
+   "reading": 85.5
+  },
+  "antik_de": {
+   "lines": 2828,
+   "n": 23465,
+   "dictionary": 73.1,
+   "engine": 93.9,
+   "prose": 75.6,
+   "beat": 86.6,
+   "reading": 75.2
+  }
+ },
+ "gentle_frozen": {
+  "4b4v": {
+   "lines": 953,
+   "n": 8673,
+   "dictionary": 66.5,
+   "engine": 88.4,
+   "prose": 89.5,
+   "beat": 43.2,
+   "reading": 89.3
+  },
+  "_overlap": [
+   43
+  ],
+  "epg64": {
+   "lines": 963,
+   "n": 7879,
+   "dictionary": 63.0,
+   "engine": 93.0,
+   "prose": 88.0,
+   "beat": 46.8,
+   "reading": 88.0
+  },
+  "prosodic": {
+   "lines": 1389,
+   "n": 13550,
+   "dictionary": 59.6,
+   "engine": 90.9,
+   "prose": 82.6,
+   "beat": 53.7,
+   "reading": 83.4
+  },
+  "antik_de": {
+   "lines": 2828,
+   "n": 23465,
+   "dictionary": 73.1,
+   "engine": 93.9,
+   "prose": 73.1,
+   "beat": 46.0,
+   "reading": 71.1
+  }
+ },
+ "gentle_all": {
+  "4b4v": {
+   "lines": 953,
+   "n": 8673,
+   "dictionary": 66.5,
+   "engine": 88.4,
+   "prose": 87.1,
+   "beat": 44.4,
+   "reading": 87.0
+  },
+  "_overlap": [
+   43
+  ],
+  "epg64": {
+   "lines": 963,
+   "n": 7879,
+   "dictionary": 63.0,
+   "engine": 93.0,
+   "prose": 84.8,
+   "beat": 47.1,
+   "reading": 85.1
+  },
+  "prosodic": {
+   "lines": 1389,
+   "n": 13550,
+   "dictionary": 59.6,
+   "engine": 90.9,
+   "prose": 82.2,
+   "beat": 57.0,
+   "reading": 82.3
+  },
+  "antik_de": {
+   "lines": 2828,
+   "n": 23465,
+   "dictionary": 73.1,
+   "engine": 93.9,
+   "prose": 75.8,
+   "beat": 50.6,
+   "reading": 76.4
+  }
+ }
+}

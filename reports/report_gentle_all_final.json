@@ -1,0 +1,67 @@
+{
+ "prose_words": 0.7624,
+ "heldout_poems": {
+  "en": 0.4294,
+  "de": 0.4717,
+  "es": 0.7167,
+  "cs": 0.3886
+ },
+ "readings_beat_head": 0.4974,
+ "readings_audio_head": 0.8323,
+ "heldout_poems_by_prose_head": {
+  "en": 0.8939,
+  "de": 0.8093,
+  "es": 0.767,
+  "cs": 0.7523
+ },
+ "human_scanned": {
+  "4b4v": {
+   "n": 9110,
+   "lines": 996,
+   "dict_": 0.6658,
+   "engine": 0.885,
+   "prose": 0.8716,
+   "beat": 0.443,
+   "audio": 0.8698,
+   "mix": 0.6903,
+   "beat_line": 0.001,
+   "engine_line": 0.505
+  },
+  "epg64": {
+   "n": 7879,
+   "lines": 963,
+   "dict_": 0.6296,
+   "engine": 0.9298,
+   "prose": 0.8483,
+   "beat": 0.4705,
+   "audio": 0.8506,
+   "mix": 0.7047,
+   "beat_line": 0.0073,
+   "engine_line": 0.7456
+  },
+  "prosodic": {
+   "n": 13550,
+   "lines": 1389,
+   "dict_": 0.5959,
+   "engine": 0.9094,
+   "prose": 0.8215,
+   "beat": 0.57,
+   "audio": 0.8232,
+   "mix": 0.756,
+   "beat_line": 0.0072,
+   "engine_line": 0.6782
+  },
+  "antik_de": {
+   "n": 23465,
+   "lines": 2828,
+   "dict_": 0.7307,
+   "engine": 0.9385,
+   "prose": 0.7577,
+   "beat": 0.5058,
+   "audio": 0.7639,
+   "mix": 0.63,
+   "beat_line": 0.0042,
+   "engine_line": 0.7967
+  }
+ }
+}
