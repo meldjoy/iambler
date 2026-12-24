@@ -91,7 +91,7 @@ export class Lexicon {
     if (!out.length) add(guess(w), 0.3);
     // poetic squeezes and stretches
     const f = out[0].s;
-    if (f.length >= 2 && /(ven|vens|wer|wers|ion|ions|ious|eous|ery|ory|ary|ering|iest|ier|ual|uous|iant|ient|ial|ering|ening|io|ia|ius)$/.test(w)) {
+    if (f.length >= 2 && /(ven|vens|wer|wers|ion|ions|ian|ians|ious|eous|ery|ory|ary|ering|iest|ier|ual|uous|iant|ient|ial|ering|ening|io|ia|ius)$/.test(w)) {
       const i = f.lastIndexOf('0'); if (i > 0) add(f.slice(0, i) + f.slice(i + 1), COST.elision);
     }
     if (/[^aeiouytd]ed$/.test(w) && w.length > 4) add(f + '0', COST.elision + 0.3);   // belov-ed
@@ -208,19 +208,33 @@ export function scanLine(text, lex, { metres = METRES, feet = 0, context = null,
   return { tokens, readings };
 }
 
-/** Finds the metre a whole poem shares, then re-reads each line in its light. */
-export function scanPoem(lines, lex, { free = 0.19 } = {}) {
-  const texts = lines.filter(l => l.trim());
-  const per = Object.fromEntries(METRES.map(m => [m, 0]));
-  const byMetre = texts.map(t => {
-    const row = {};
-    for (const m of METRES) { const r = scanLine(t, lex, { metres: [m], limit: 1 }).readings[0]; row[m] = r; per[m] += Math.min(r ? r.cost : 5, 5); }
-    return row;
-  });
-  const nSyl = byMetre.reduce((a, r) => a + (r.iambic?.beats.length || 1), 0) || 1;
-  const rank = METRES.map(m => ({ metre: m, score: per[m] / nSyl })).sort((a, b) => a.score - b.score);
-  const metre = rank[0]?.score > free ? 'free' : rank[0]?.metre;
-  const use = metre === 'free' ? rank[0].metre : metre;
-  const rows = byMetre.map((r, i) => ({ text: texts[i], words: tokenise(texts[i]).map(t => t.w), ...(r[use] || {}) }));
-  return { metre, score: rank[0]?.score, runnerUp: rank[1], feet: rows.map(r => r.feet || 0), lines: rows };
+/** Settings for naming a whole poem's metre. pipeline/27_meter_eval.mjs chooses and checks them. */
+export const POEM = { iambic: 0.185, trochaic: 0.185, triple: 0.19, sure: -0.015, turn: 1, turn3: 1.4, cap: 4, fall: 0.65, swing: 0.05, near: 1.6 };
+
+/**
+ * rows: per line {n, c: cost in each metre, f: feet in each metre, head: opens on the beat with no light syllable before it}.
+ * A poem may slip into the other opening, on the beat or off it, but each such line pays. Line lengths that swing widely point to free verse.
+ */
+export function decide(rows, opt = {}) {
+  const o = { ...POEM, ...opt }, syl = rows.reduce((a, r) => a + r.n, 0) || 1, sum = f => rows.reduce((a, r) => a + Math.min(o.cap, f(r.c)), 0) / syl;
+  const s = { iambic: sum(c => Math.min(c.iambic, c.trochaic + o.turn)), trochaic: sum(c => Math.min(c.trochaic, c.iambic + o.turn)), anapestic: sum(c => Math.min(c.anapestic, c.dactylic + o.turn3)), dactylic: sum(c => Math.min(c.dactylic, c.anapestic + o.turn3)) };
+  const two = rows.filter(r => r.head).length / (rows.length || 1) > o.fall || s.trochaic < s.iambic ? 'trochaic' : 'iambic',   // most lines open on the beat
+     three = s.dactylic < s.anapestic ? 'dactylic' : 'anapestic', gallop = s[three] + o.sure < s[two], kind = gallop ? three : two;
+  const L = rows.map(r => r.f?.[kind] || 0), m = L.reduce((a, b) => a + b, 0) / (L.length || 1), score = s[kind] + o.swing * Math.max(0, Math.sqrt(L.reduce((a, b) => a + (b - m) ** 2, 0) / (L.length || 1)) - .8);
+  return { kind, score, metre: score > (gallop ? o.triple : o[kind]) ? 'free' : kind, runnerUp: { metre: gallop ? two : three, score: s[gallop ? two : three] } };
+}
+/**
+ * Finds the metre a whole poem shares, then re-reads each line in its light.
+ * A single line often cannot say whether it is trochaic or an iambic line missing its first syllable ("Tyger Tyger, burning bright"), but the poem can.
+ */
+export function scanPoem(lines, lex, opt = {}) {
+  const texts = lines.filter(l => l.trim()), scans = texts.map(t => Object.fromEntries(METRES.map(m => [m, scanLine(t, lex, { metres: [m], limit: 1 }).readings[0]])));
+  const cost = r => r ? r.cost - COST.prior[r.metre] : 9, rows = scans.map(r => ({ n: (r.iambic || r.trochaic || r.anapestic || r.dactylic)?.beats.length || 1, c: Object.fromEntries(METRES.map(m => [m, cost(r[m])])), f: Object.fromEntries(METRES.map(m => [m, r[m]?.feet || 0])), head: r.iambic?.footList[0] === 's' }));
+  const d = decide(rows, opt), other = { iambic: 'trochaic', trochaic: 'iambic', anapestic: 'dactylic', dactylic: 'anapestic' }[d.kind], o = { ...POEM, ...opt }, turn = /ic$/.test(d.kind) && d.kind[0] !== 'a' && d.kind[0] !== 'd' ? o.turn : o.turn3;
+  const out = scans.map((r, i) => ({ text: texts[i], words: tokenise(texts[i]).map(t => t.w), ...((cost(r[other]) + turn < cost(r[d.kind]) ? r[other] : r[d.kind]) || {}) }));
+  // a line that seems one foot long or short is read again at the poem's usual length, and keeps that reading if it fits nearly as well
+  const common = L => { const t = {}; L.forEach(r => t[r.feet] = (t[r.feet] || 0) + 1); const [f, n] = Object.entries(t).sort((a, b) => b[1] - a[1])[0] || [0, 0]; return { f: +f, share: n / (L.length || 1) }; };
+  const all = common(out), odd = common(out.filter((_, i) => i % 2 === 0)), even = common(out.filter((_, i) => i % 2)), turns = odd.f !== even.f && Math.min(odd.share, even.share) >= .75;   // four beats, then three, on purpose
+  if (d.metre !== 'free' && (turns || all.share >= .4)) out.forEach((r, i) => { const f = turns ? (i % 2 ? even.f : odd.f) : all.f; if (Math.abs(r.feet - f) !== 1) return; const x = scanLine(texts[i], lex, { metres: [d.kind, other], feet: f, limit: 1 }).readings[0]; if (x && x.cost - r.cost <= o.near) out[i] = { ...r, ...x }; });
+  return { metre: d.metre, score: d.score, runnerUp: d.runnerUp, feet: out.map(r => r.feet || 0), lines: out, rows };
 }

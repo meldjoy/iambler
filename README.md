@@ -54,6 +54,8 @@ The page in `site/` is static. Every push to `main` that changes it is published
 
 `node pipeline/25_build_spanish.mjs` builds the Spanish poems into `site/data/es` (add `TEST=1` to measure the matching). The page's Spanish text is in `site/i18n.js`.
 
+After a change to the meter rules, `node pipeline/26_meter_set.mjs` and `27_meter_eval.mjs` measure them on famous poems, free verse and prose, and `28_relabel.mjs` reads the collection again.
+
 `python3 pipeline/24_build_site.py` rebuilds `site/engine` and `site/data` after a change to `engine/` or the data.
 
 Poems are saved in the writer's own browser (IndexedDB). Nothing a writer types is sent anywhere. Autosave can be switched off, and "Your poems" can download and load a backup file.

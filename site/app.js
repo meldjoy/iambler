@@ -244,7 +244,7 @@ async function loadPack(k) {
     const [W, I, P] = await pull([['data/es/words.json', 160000], ['data/es/index.json', 760000], ['data/es/poets.json', 18000]]), n = {}; for (const p of P.poets) if (p[3]) n[p[3]] = (n[p[3]] || 0) + 1;
     return { lex: new es.Lexicon(), rhymes: W.words.map(w => ({ w, k: es.rhymeKey(w) })).filter(x => x.k), stats: W.voice, places: Object.keys(n).filter(c => n[c] > 1).sort((a, b) => a.localeCompare(b, 'es')), index: unpack(I, P, (f, c) => c ? es.metreName(c) : f === 'mixta' ? 'endecasílabos y heptasílabos' : 'sin medida fija') };
   }
-  const [W, I, P] = await pull([['data/words.json', 3465902], ['data/index.json', 4211385], ['data/poets.json', 29568]]);
+  const [W, I, P] = await pull([['data/words.json', 3465902], ['data/index.json', 4162548], ['data/poets.json', 29580]]);
   const pat = new Map(), rhyme = new Map(), groups = new Map(), freq = new Map(); for (const l of W.words) { const [w, s, k, f] = l.split('|'); pat.set(w, s); if (k) { const g = W.rhymes[k]; rhyme.set(w, g); let a = groups.get(g); if (!a) groups.set(g, a = []); if (f) { a.push(w); freq.set(w, +f); } } }
   return { lex: new Lexicon({ patterns: pat, odds: W.odds }), rhyme, groups, freq, stats: W.voice, index: unpack(I, P, metreName) };
 }
