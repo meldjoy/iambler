@@ -84,6 +84,7 @@ export const ES = {
   'You say this is {0}.': 'Dices que esto es {0}.',
   'You say this has no set form.': 'Dices que esto no tiene una forma fija.',
   'Let Iambler decide': 'Que decida Iambler',
+  'You walked on from {0}, so they are no longer kept.': 'Seguiste camino desde {0}, así que ya no está entre tus poetas guardados.', 'Keep them': 'Volver a guardar',
   'Form': 'Forma', 'Forms': 'Formas', 'See all forms': 'Ver todas las formas', 'Stop coaching': 'Dejar la guía', 'Coach me in this form': 'Guíame en esta forma', 'Coach me': 'Guíame', 'I’m writing': 'Estoy escribiendo', 'whatever comes': 'lo que salga', 'Writing {0}': 'Escribiendo {0}', 'To come back to': 'Para revisar luego',
   'Forms appear here as your lines take shape.': 'Aquí verás formas posibles cuando tus versos vayan tomando cuerpo.', 'No set form so far, and none is needed.': 'Por ahora no hay una forma fija, ni hace falta.', 'About {0}': 'Sobre {0}', 'From Wikipedia. Only the name of the form is sent.': 'De Wikipedia. Solo se envía el nombre de la forma.', 'Asking Wikipedia': 'Consultando Wikipedia', 'Wikipedia did not answer here.': 'Wikipedia no ha respondido aquí.', 'Read “{0}” on Wikipedia': 'Leer «{0}» en Wikipedia', 'Opening of': 'Comienzo de', 'by Wikipedia contributors': 'de los colaboradores de Wikipedia', 'version of {0}': 'versión del {0}',
   'Pick one and Iambler will coach you line by line. The words stay yours.': 'Elige una e Iambler te guiará verso a verso. Las palabras son tuyas.',

@@ -323,7 +323,10 @@ function onward(s) {
   const r = record(s); if (!r) { toast('That poem is no longer in the collection.'); return; }
   const skip = new Set([s.poet, ...poem.trail.slice(0, poem.at + 1).flatMap(t => t.stops.map(x => x.poet))]), stops = walk(fingerprint({ metre: r.metre, rhyme: r.rhyme, form: r.form, stanza: { size: 0 }, topics: r.topics }), r.z, skip);
   if (!stops.length) { toast('No one else from that time is close. Try any time.'); return; }
-  poem.trail = [...poem.trail.slice(0, poem.at + 1), { from: s.poet, stops }]; poem.at = poem.trail.length - 1; touch(); drawPath(); $('ptitle').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  poem.trail = [...poem.trail.slice(0, poem.at + 1), { from: s.poet, stops }]; poem.at = poem.trail.length - 1;
+  const i = poem.kept.findIndex(k => k.poet === s.poet), was = poem.kept[i], mine = poem; if (was) poem.kept.splice(i, 1);   // walking on leaves that poet behind
+  touch(); drawPath(); if (was) { drawForms(); toast(t('You walked on from {0}, so they are no longer kept.', s.poet), 'Keep them', () => { if (poem === mine && !poem.kept.some(k => k.poet === was.poet)) keepPoet(was); }); }
+  $('ptitle').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 function keepPoet(s) { const i = poem.kept.findIndex(k => k.poet === s.poet); if (i < 0) poem.kept.push(s); else poem.kept.splice(i, 1); touch(); drawPath(); drawForms(); }
 async function readPoem(s) {
