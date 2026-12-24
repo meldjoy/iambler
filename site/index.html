@@ -45,6 +45,8 @@ main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);min-heigh
 .off .tie,.off .mark,.off .gut,.off .tr{visibility:hidden}.off .tr{background:none}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .key{color:var(--soft);font-size:15px;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center}.key span{display:inline-flex;gap:6px;align-items:center}.key u{display:block;background:var(--soft);width:5px;height:5px;border-radius:9px}.key .s{width:15px;background:var(--strong)}.key .q{background:none;border:1.5px solid var(--soft);width:7px;height:7px}.key .j{background:none;width:17px;height:8px;border-bottom:1.5px solid var(--soft);border-radius:0 0 50% 50%}.key .t{width:22px;height:7px;border-radius:0;background:var(--trace)}
+#forms{border-top:1.5px solid var(--line);padding-top:12px;display:grid;gap:8px}#forms h2{font:700 22px/1.2 Alegreya,serif;margin-right:auto}.miss{margin:0;padding-left:1.2em}
+.track{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px}.track li{width:26px;height:30px;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:4px;color:var(--soft);font:700 16px/1 "Alegreya Sans",sans-serif}.track .on{background:var(--heath);border-color:var(--heath);color:var(--onheath)}.track .bad{background:none;border:2px dashed var(--strong);color:var(--strong)}.track .gap{margin-left:10px}
 #word{border-top:1.5px solid var(--line);padding-top:12px;margin-top:auto;display:grid;gap:8px;min-height:150px;align-content:start}
 #word h2{font:700 22px/1.2 Alegreya,serif}#word dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;align-items:start}#word dt{color:var(--soft);padding-top:7px}#word dd{margin:0;display:flex;flex-wrap:wrap;gap:4px}
 .chip{min-height:36px;padding:0 10px}.tie{position:absolute;top:-7px;translate:-190% 0;width:17px;height:8px;border-bottom:1.5px solid var(--soft);border-radius:0 0 50% 50%}.tie.in{translate:-120% 0}.syl{font:700 21px/36px Alegreya,serif;letter-spacing:.02em}.syl span{font-weight:400}.syl b{color:var(--strong)}.syl .key{display:inline;font:400 15px/1 "Alegreya Sans",sans-serif;letter-spacing:0;margin-left:10px}
@@ -57,6 +59,7 @@ header select{background:none;border:1.5px solid var(--line);color:var(--ink);mi
 <p id="fresh" hidden><button class="chip" id="see">See the sample poem</button></p>
 <div class="sheet" id="sheet"><div class="mirror back" id="back" aria-hidden="true"></div><textarea id="text" spellcheck="true" aria-label="Poem" placeholder="Write a few lines. See where they take you."></textarea><div class="mirror" id="front"></div></div>
 <p id="sum" role="status"></p>
+<section id="forms" aria-label="Form" hidden></section>
 <div class="key"><span><u class="s"></u>strong</span><span><u></u>light</span><span><u class="q"></u>could go either way, tap to flip</span><span><u class="t"></u>leans into a meter</span><span id="tiekey" hidden><u class="j"></u>sinalefa: dos vocales, una sílaba</span></div>
 <div class="row"><button id="beats" class="chip" aria-pressed="true">Show beats</button><button id="keep" class="chip">Keep this version</button><button id="vers" class="chip">Versions</button><button class="chip quiet say">Send feedback</button></div>
 <div id="word"><p class="key">Put your cursor in a word for its stress, synonyms and rhymes.</p></div>

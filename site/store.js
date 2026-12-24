@@ -43,7 +43,7 @@ const stop = s => s && typeof s === 'object' ? { poet: str(s.poet, 120), born: n
 /** Accepts only the fields we know, so a damaged or hand-made backup cannot break the page. */
 export function tidy(p) {
   const now = Date.now();
-  return { id: str(p.id, 80) || newId(), lang: p.lang === 'es' ? 'es' : 'en', title: str(p.title, 200), text: str(p.text, 200000), created: num(p.created) || now, updated: num(p.updated) || now, rev: num(p.rev), sample: p.sample === true,
+  return { id: str(p.id, 80) || newId(), lang: p.lang === 'es' ? 'es' : 'en', title: str(p.title, 200), text: str(p.text, 200000), created: num(p.created) || now, updated: num(p.updated) || now, rev: num(p.rev), sample: p.sample === true, form: str(p.form, 40),
     trail: (Array.isArray(p.trail) ? p.trail : []).slice(0, 40).map(t => ({ from: str(t?.from, 120), stops: (Array.isArray(t?.stops) ? t.stops : []).slice(0, 12).map(stop).filter(Boolean) })), at: num(p.at),
     kept: (Array.isArray(p.kept) ? p.kept : []).slice(0, 200).map(stop).filter(Boolean), versions: (Array.isArray(p.versions) ? p.versions : []).slice(-40).map(v => ({ at: num(v?.at), text: str(v?.text, 200000), why: str(v?.why, 80) })) };
 }
