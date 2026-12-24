@@ -2,9 +2,12 @@
 // Collects form corrections that readers posted as Issues and a maintainer accepted, then shows how the rules do on them.
 // usage: node pipeline/31_corrections.mjs [issues.json]   (without a file it asks GitHub; GITHUB_TOKEN is optional)
 // Only Issues labeled "accepted" count, because anyone can post one. Accepted corrections go to corrections/forms.jsonl.
-import fs from 'fs'; import * as F from '../engine/forms.mjs'; import { Lexicon } from '../engine/scansion.mjs'; import * as es from '../engine/spanish.mjs';
+import fs from 'fs'; import { execFileSync } from 'child_process'; import * as F from '../engine/forms.mjs'; import { Lexicon } from '../engine/scansion.mjs'; import * as es from '../engine/spanish.mjs';
 const OUT = 'corrections/forms.jsonl', REPO = 'meldjoy/iambler'; let issues = [];
-if (process.argv[2]) issues = JSON.parse(fs.readFileSync(process.argv[2])); else for (let p = 1; ; p++) { const r = await fetch(`https://api.github.com/repos/${REPO}/issues?labels=accepted&state=all&per_page=100&page=${p}`, { headers: { accept: 'application/vnd.github+json', ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) } }); if (!r.ok) throw new Error(`GitHub answered ${r.status}`); const x = await r.json(); issues.push(...x); if (x.length < 100) break; }
+const page = async p => { const path = `repos/${REPO}/issues?labels=accepted&state=all&per_page=100&page=${p}`, ask = token => fetch(`https://api.github.com/${path}`, { headers: { accept: 'application/vnd.github+json', ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+  let r = await ask(process.env.GITHUB_TOKEN).catch(() => null); if (r?.status === 401) r = await ask('').catch(() => null); if (r?.ok) return r.json();
+  try { return JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8', maxBuffer: 5e7 })); } catch { throw new Error(`GitHub could not be reached (${r?.status || 'no answer'}). Save the Issues to a file and pass its name instead.`); } };   // gh is GitHub's own command-line tool
+if (process.argv[2]) issues = JSON.parse(fs.readFileSync(process.argv[2])); else for (let p = 1; ; p++) { const x = await page(p); issues.push(...x); if (x.length < 100) break; }
 const known = (l, id) => id === 'none' || !!F.formById(l, id), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 const index = Object.fromEntries([['en', 'site/data/'], ['es', 'site/data/es/']].map(([l, d]) => [l, JSON.parse(fs.readFileSync(d + 'index.json'))]));
 /** Keeps only fields we expect, in the ranges we expect. Returns null for anything else. */
