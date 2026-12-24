@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Iambler</title>
 <meta name="description" content="Write a poem, see its beat, and walk back through time to the poets whose lines move like yours. Free, and private to your browser.">
-<meta name="claude:search" content="Iambler is a poetry writing page. You write on a plain sheet that marks the beat of each line, look up synonyms and rhymes, and follow a winding trail back through the centuries to older poets whose lines move like yours. Poems save in your browser, with versions and a backup file. Aged-paper sheet beside a verdigris walking trail with old-gold markers, like a hand-colored map. Also: scansion tool, meter checker, poetry lineage finder.">
+<meta name="claude:search" content="Iambler is a poetry writing page. You write on a plain sheet that marks the beat of each line, look up synonyms and rhymes, and follow a winding trail back through the centuries to older poets whose lines move like yours. Poems save in your browser, with versions and a backup file. Aged-paper sheet beside a verdigris walking trail with old-gold markers, like a hand-colored map. Writes in English and Spanish (escribir poemas, contar sílabas, rimas, sonetos). Also: scansion tool, meter checker, poetry lineage finder.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
@@ -22,9 +22,9 @@ header h1 span{position:relative}header h1 span::before{content:"";position:abso
 #status{color:var(--soft);font-size:15px}
 .sw{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:500;padding-right:6px}.sw input{appearance:none;width:38px;height:22px;border-radius:99px;background:var(--soft);margin:0;position:relative;cursor:pointer}.sw input::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:99px;background:var(--sheet);transition:translate .15s}.sw input:checked{background:var(--strong)}.sw input:checked::after{translate:16px 0}
 #save{background:var(--gorse);border-color:var(--gorse);color:#2c2016;font-weight:800}
-@media(max-width:600px){header{padding-block:6px}header h1{font-size:26px}header h1{margin-right:auto}.sw{order:5;padding:0}#status{order:6;flex:1;min-width:0;margin:0}#save{order:7}header button{padding:0 10px}}
+@media(max-width:600px){header{padding-block:6px}header h1{font-size:26px}header h1{margin-right:auto}.sw{order:5;padding:0}#lang{order:5}#status{order:6;flex:1;min-width:0;margin:0}#save{order:7}header button{padding:0 10px}}
 </style>
-<header><h1 aria-label="Iambler"><span class="s">I</span><span>amb</span><span>ler</span></h1><span id="status" role="status">Opening your poems</span><label class="sw"><input type="checkbox" id="auto" role="switch" checked><span>Autosave</span></label><button id="save" hidden>Save</button><button id="open">Your poems</button><button id="new">New poem</button></header>
+<header><h1 aria-label="Iambler"><span class="s">I</span><span>amb</span><span>ler</span></h1><span id="status" role="status">Opening your poems</span><select id="lang" aria-label="Language"><option value="en">English</option><option value="es">Español</option></select><label class="sw"><input type="checkbox" id="auto" role="switch" checked><span>Autosave</span></label><button id="save" hidden>Save</button><button id="open">Your poems</button><button id="new">New poem</button></header>
 <style>
 main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);min-height:calc(100% - 62px)}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#trail{margin-left:-14px}#trail li{padding-left:84px!important}}
@@ -42,19 +42,21 @@ main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);min-heigh
 .mark::before{content:"";width:5px;height:5px;border-radius:9px;background:var(--soft)}.mark.s::before{width:15px;height:5px;background:var(--strong)}
 .mark.q::before{background:none;border:1.5px solid var(--soft);width:7px;height:7px}.mark.s.q::before{width:16px;border-color:var(--strong)}
 .gut{position:absolute;right:-62px;top:.55em;width:52px;display:flex;justify-content:space-between;color:var(--soft);font:500 15px/1.6 "Alegreya Sans",sans-serif}.gut b{color:var(--strong);font-weight:800}
-.off .mark,.off .gut,.off .tr{visibility:hidden}.off .tr{background:none}
+.off .tie,.off .mark,.off .gut,.off .tr{visibility:hidden}.off .tr{background:none}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.key{color:var(--soft);font-size:15px;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center}.key span{display:inline-flex;gap:6px;align-items:center}.key u{display:block;background:var(--soft);width:5px;height:5px;border-radius:9px}.key .s{width:15px;background:var(--strong)}.key .q{background:none;border:1.5px solid var(--soft);width:7px;height:7px}.key .t{width:22px;height:7px;border-radius:0;background:var(--trace)}
+.key{color:var(--soft);font-size:15px;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center}.key span{display:inline-flex;gap:6px;align-items:center}.key u{display:block;background:var(--soft);width:5px;height:5px;border-radius:9px}.key .s{width:15px;background:var(--strong)}.key .q{background:none;border:1.5px solid var(--soft);width:7px;height:7px}.key .j{background:none;width:17px;height:8px;border-bottom:1.5px solid var(--soft);border-radius:0 0 50% 50%}.key .t{width:22px;height:7px;border-radius:0;background:var(--trace)}
 #word{border-top:1.5px solid var(--line);padding-top:12px;margin-top:auto;display:grid;gap:8px;min-height:150px;align-content:start}
 #word h2{font:700 22px/1.2 Alegreya,serif}#word dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;align-items:start}#word dt{color:var(--soft);padding-top:7px}#word dd{margin:0;display:flex;flex-wrap:wrap;gap:4px}
-.chip{min-height:36px;padding:0 10px}.chip[aria-pressed=true]{background:var(--heath);color:var(--onheath);border-color:var(--heath)}.beats{display:inline-flex;gap:5px;align-items:center;height:20px}.beats u{width:5px;height:5px;border-radius:9px;background:currentColor}.beats u.s{width:15px}
+.chip{min-height:36px;padding:0 10px}.tie{position:absolute;top:-7px;translate:-190% 0;width:17px;height:8px;border-bottom:1.5px solid var(--soft);border-radius:0 0 50% 50%}.tie.in{translate:-120% 0}.syl{font:700 21px/36px Alegreya,serif;letter-spacing:.02em}.syl span{font-weight:400}.syl b{color:var(--strong)}.syl .key{display:inline;font:400 15px/1 "Alegreya Sans",sans-serif;letter-spacing:0;margin-left:10px}
+header select{background:none;border:1.5px solid var(--line);color:var(--ink);min-height:44px;padding:0 6px;border-radius:6px}header select option{background:var(--sheet)}
+.chip[aria-pressed=true]{background:var(--heath);color:var(--onheath);border-color:var(--heath)}.beats{display:inline-flex;gap:5px;align-items:center;height:20px}.beats u{width:5px;height:5px;border-radius:9px;background:currentColor}.beats u.s{width:15px}
 </style>
 <main><section class="write" aria-label="Your poem">
 <input id="title" placeholder="Untitled" aria-label="Title" maxlength="200" autocomplete="off">
 <p id="hint" hidden>An unfinished draft by Percy Bysshe Shelley, who died in 1822. Type over it, or press New poem.</p>
 <div class="sheet" id="sheet"><div class="mirror back" id="back" aria-hidden="true"></div><textarea id="text" spellcheck="true" aria-label="Poem" placeholder="Write a few lines. See where they take you."></textarea><div class="mirror" id="front"></div></div>
 <p id="sum" role="status"></p>
-<div class="key"><span><u class="s"></u>strong</span><span><u></u>light</span><span><u class="q"></u>could go either way, tap to flip</span><span><u class="t"></u>leans into a meter</span></div>
+<div class="key"><span><u class="s"></u>strong</span><span><u></u>light</span><span><u class="q"></u>could go either way, tap to flip</span><span><u class="t"></u>leans into a meter</span><span id="tiekey" hidden><u class="j"></u>sinalefa: dos vocales, una sílaba</span></div>
 <div class="row"><button id="beats" class="chip" aria-pressed="true">Show beats</button><button id="keep" class="chip">Keep this version</button><button id="vers" class="chip">Versions</button></div>
 <div id="word"><p class="key">Put your cursor in a word for its stress, synonyms and rhymes.</p></div>
 </section>
@@ -65,7 +67,7 @@ main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);min-heigh
 .path .in{padding:18px max(20px,2.2vw) 32px;display:grid;gap:14px}
 .path h2{font:800 36px/1.05 Alegreya,Constantia,serif}.lead{color:var(--onsoft);max-width:54ch}
 .path .go{background:var(--gorse);color:#2c2016;border-color:var(--gorse);font-weight:800;font-size:18px;padding:0 20px}.path .go:disabled{opacity:.6;cursor:default}
-select{min-height:44px;border-radius:6px;border:1.5px solid color-mix(in srgb,var(--onheath) 38%,transparent);background:var(--heath2);color:var(--onheath);padding:0 10px}
+.path select{min-height:44px;border-radius:6px;border:1.5px solid color-mix(in srgb,var(--onheath) 38%,transparent);background:var(--heath2);color:var(--onheath);padding:0 10px}
 #crumbs{display:flex;flex-wrap:wrap;gap:4px}#crumbs button{min-height:36px;padding:0 10px}#crumbs [aria-current]{background:var(--heath2)}
 #trail{position:relative;list-style:none;margin:0;padding:0}#trail svg{position:absolute;left:0;top:0;width:88px;height:100%;pointer-events:none;overflow:visible}
 #trail li{padding:0 0 30px 104px;position:relative}
@@ -85,7 +87,7 @@ footer a{color:inherit}footer{padding:16px max(20px,2.4vw);border-top:1.5px soli
 <svg class="land" viewBox="0 0 800 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 96C90 40 170 44 250 82S430 122 520 66s190-38 280 10v94H0z" fill="var(--far)"/><path d="M0 0h800v76C710 28 610 10 520 66S330 120 250 82 90 40 0 96z" fill="var(--sky)"/><circle cx="640" cy="34" r="15" fill="var(--gorse)"/><path d="M0 128c110-50 230-30 340 2s300 22 460-34v74H0z" fill="var(--heath2)"/><path d="M0 158c150-44 300-14 420-4s260-8 380-26v42H0z" fill="var(--heath)"/><g fill="var(--gorse)"><circle cx="86" cy="118" r="4"/><circle cx="98" cy="112" r="5"/><circle cx="111" cy="117" r="4"/><circle cx="596" cy="137" r="4"/><circle cx="608" cy="131" r="5"/><circle cx="700" cy="128" r="4"/><circle cx="711" cy="122" r="5"/></g></svg>
 <div class="in"><h2 id="ptitle">See where your lines take you</h2><p class="lead" id="plead">Iambler reads how your lines move, then walks you back through time to poets who moved the same way.</p>
 <div id="load"><progress id="bar" max="100" value="0" aria-label="Loading the poems"></progress><p class="lead" id="loadt">Loading the poems</p></div>
-<div class="row"><button class="go" id="go" disabled>Find my poets</button><label class="row"><span class="lead">from</span><select id="era"><option value="">any time</option><option value="0-1700">before 1700</option><option value="1700-1800">the 1700s</option><option value="1800-1860">1800 to 1860</option><option value="1860-1999">after 1860</option></select></label></div>
+<div class="row"><button class="go" id="go" disabled>Find my poets</button><label class="row"><span class="lead">from</span><select id="era" aria-label="Period"><option value="">any time</option><option value="0-1700">before 1700</option><option value="1700-1800">the 1700s</option><option value="1800-1860">1800 to 1860</option><option value="1860-1999">after 1860</option></select></label><label class="row" hidden><span class="lead">born in</span><select id="place" aria-label="Country"><option value="">any country</option></select></label></div>
 <nav id="crumbs" aria-label="Your walk so far"></nav><ol id="trail"></ol><div id="kept" hidden></div></div></section></main>
 <footer>Your poems stay in this browser and are never sent anywhere. Nothing here writes for you. Poems from Project Gutenberg, public domain in the US. Word data from the CMU Pronouncing Dictionary and Open English WordNet. Iambler by Meldjoy AI LLC, open source under AGPL 3.0. <a href="https://github.com/meldjoy/iambler" target="_blank" rel="noopener">Source code</a>, <a href="https://github.com/meldjoy/iambler/blob/main/THIRD-PARTY-LICENSES.md" target="_blank" rel="noopener">credits and licenses</a>.</footer>
 <dialog id="dlg" aria-labelledby="dt"><div><div class="row"><h2 id="dt"></h2><button id="dx">Close</button></div><div id="db"></div></div></dialog>

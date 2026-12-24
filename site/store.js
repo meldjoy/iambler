@@ -39,15 +39,15 @@ export const rescue = () => { try { const p = JSON.parse(localStorage.getItem(EM
 export const clearEmergency = () => { try { localStorage.removeItem(EMERGENCY); } catch {} };
 
 const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', num = v => Number.isFinite(v) ? v : 0;
-const stop = s => s && typeof s === 'object' ? { poet: str(s.poet, 120), born: num(s.born), died: num(s.died), nat: str(s.nat, 60), note: str(s.note, 300), n: num(s.n), title: str(s.title, 200), lines: (Array.isArray(s.lines) ? s.lines : []).slice(0, 4).map(x => str(x, 200)), because: (Array.isArray(s.because) ? s.because : []).slice(0, 5).map(x => str(x, 100)) } : null;
+const stop = s => s && typeof s === 'object' ? { poet: str(s.poet, 120), born: num(s.born), died: num(s.died), nat: str(s.nat, 60), lang: s.lang === 'es' ? 'es' : 'en', age: str(s.age, 40), by: num(s.by), note: str(s.note, 300), n: num(s.n), title: str(s.title, 200), lines: (Array.isArray(s.lines) ? s.lines : []).slice(0, 4).map(x => str(x, 200)), because: (Array.isArray(s.because) ? s.because : []).slice(0, 5).map(x => str(x, 100)) } : null;
 /** Accepts only the fields we know, so a damaged or hand-made backup cannot break the page. */
 export function tidy(p) {
   const now = Date.now();
-  return { id: str(p.id, 80) || newId(), title: str(p.title, 200), text: str(p.text, 200000), created: num(p.created) || now, updated: num(p.updated) || now, rev: num(p.rev), sample: p.sample === true,
+  return { id: str(p.id, 80) || newId(), lang: p.lang === 'es' ? 'es' : 'en', title: str(p.title, 200), text: str(p.text, 200000), created: num(p.created) || now, updated: num(p.updated) || now, rev: num(p.rev), sample: p.sample === true,
     trail: (Array.isArray(p.trail) ? p.trail : []).slice(0, 40).map(t => ({ from: str(t?.from, 120), stops: (Array.isArray(t?.stops) ? t.stops : []).slice(0, 12).map(stop).filter(Boolean) })), at: num(p.at),
     kept: (Array.isArray(p.kept) ? p.kept : []).slice(0, 200).map(stop).filter(Boolean), versions: (Array.isArray(p.versions) ? p.versions : []).slice(-40).map(v => ({ at: num(v?.at), text: str(v?.text, 200000), why: str(v?.why, 80) })) };
 }
-export async function backup() { return JSON.stringify({ app: 'iambler', format: 1, exported: new Date().toISOString(), poems: await list(), stress: (await setting('stress')) || {} }, null, 1); }
+export async function backup() { return JSON.stringify({ app: 'iambler', format: 1, exported: new Date().toISOString(), poems: await list(), stress: (await setting('stress')) || {}, stressEs: (await setting('stress-es')) || {} }, null, 1); }
 /** Adds a backup to what is here. Nothing already here is overwritten. */
 export async function restore(text) {
   let d; try { d = JSON.parse(text); } catch { throw new Error('That file is not an Iambler backup.'); }
@@ -60,6 +60,6 @@ export async function restore(text) {
     if (here) { p.id = newId(); p.title = (p.title || 'Untitled') + ' (from backup)'; }
     p.rev = 0; await put(p); added++;
   }
-  const mine = (await setting('stress')) || {}, theirs = {}; for (const [w, s] of Object.entries(d.stress || {})) if (/^[\p{L}']{1,40}$/u.test(w) && /^[012]{1,12}$/.test(s)) theirs[w] = s;
-  await setting('stress', { ...theirs, ...mine }); return { added, same };
+  for (const [field, key] of [['stress', 'stress'], ['stressEs', 'stress-es']]) { const mine = (await setting(key)) || {}, theirs = {}; for (const [w, s] of Object.entries(d[field] || {})) if (/^[\p{L}']{1,40}$/u.test(w) && /^[012]{1,12}$/.test(s)) theirs[w] = s; await setting(key, { ...theirs, ...mine }); }
+  return { added, same };
 }

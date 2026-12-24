@@ -4,11 +4,15 @@ import { Lexicon, scanLine, scanPoem, normalise, metreName } from './engine/scan
 import { scheme } from './engine/rhyme.js';
 import { classify } from './engine/taxonomy.js';
 import { fingerprint, lineage } from './engine/match.js';
+import * as es from './engine/spanish.js';
+import { ES, because as inSpanish } from './i18n.js';
 import { voice, trace, standardise } from './engine/voice.js';
 
 const $ = id => document.getElementById(id), text = $('text'), title = $('title');
-const el = (tag, props = {}, ...kids) => { const { data, aria, ...p } = props, e = Object.assign(document.createElement(tag), p); for (const [k, v] of Object.entries(aria || {})) e.setAttribute('aria-' + k, v); e.append(...kids.filter(k => k != null && k !== false)); return e; };
-const when = t => { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? 'today at ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric', year: d.getFullYear() === n.getFullYear() ? undefined : 'numeric' }); };
+let lang = 'en'; const t = (s, ...v) => (lang === 'es' && ES[s] || s).replace(/\{(\d)\}/g, (_, i) => v[i]);
+/** tx is page text to translate; textContent is left alone, since it may be the writer's or a poet's. */
+const el = (tag, props = {}, ...kids) => { const { aria, tx, ...p } = props, e = Object.assign(document.createElement(tag), p); if (tx) e.textContent = t(tx); for (const [k, v] of Object.entries(aria || {})) e.setAttribute('aria-' + k, v); e.append(...kids.filter(k => k != null && k !== false)); return e; };
+const when = (at, bare) => { const d = new Date(at), n = new Date(), loc = lang === 'es' ? 'es' : []; return d.toDateString() === n.toDateString() ? t(bare ? 'at {0}' : 'today at {0}', d.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' })) : d.toLocaleDateString(loc, { month: 'short', day: 'numeric', year: d.getFullYear() === n.getFullYear() ? undefined : 'numeric' }); };
 const SAMPLE = `Art thou pale for weariness
 Of climbing heaven and gazing on the earth,
 Wandering companionless
@@ -18,14 +22,27 @@ That finds no object worth its constancy?
 
 Thou chosen sister of the Spirit,
 That gazes on thee till in thee it pities ...`;
+const ROMANCE = `¿Cuándo, númenes divinos,
+dulcísimos cisnes, cuándo
+merecieron mis descuidos
+ocupar vuestros cuidados?
 
-let poem, dirty = false, timer = 0, lex = null, rhyme = null, groups = null, freq = null, stats = null, index = null, poets = null, syn = null, stress = {}, showBeats = true, auto = true, saving = Promise.resolve();
-const blank = () => ({ id: store.newId(), title: '', text: '', created: Date.now(), updated: Date.now(), rev: 0, trail: [], at: 0, kept: [], versions: [] });
+¿De dónde a mí tanto elogio?
+¿De dónde a mí encomio tanto?
+¿Tanto pudo la distancia
+añadir a mi retrato?`;
+const samples = { en: { title: 'To the Moon', text: SAMPLE, word: 'gazing' }, es: { title: 'Númenes divinos', text: ROMANCE, word: 'distancia' } };
+
+let poem, dirty = false, timer = 0, lex = null, rhyme = null, groups = null, freq = null, stats = null, index = null, poets = null, stress = {}, showBeats = true, auto = true, saving = Promise.resolve();
+/** A country filter must work in every language or none. Most English poets have no country recorded yet, so it stays off. */
+const byCountry = false;
+const packs = {}, own = { en: {}, es: {} }, stressKey = () => lang === 'es' ? 'stress-es' : 'stress';
+const blank = () => ({ id: store.newId(), lang, title: '', text: '', created: Date.now(), updated: Date.now(), rev: 0, trail: [], at: 0, kept: [], versions: [] });
 const channel = 'BroadcastChannel' in self ? new BroadcastChannel('iambler') : null;
 
-let toastT; function toast(msg, act, fn) { const t = $('toast'), b = t.lastElementChild; ($('dlg').open ? $('dlg') : document.body).append(t);   // a modal window covers the page, so the message goes inside it
-  t.firstElementChild.textContent = msg; b.hidden = !act; if (act) { b.textContent = act; b.onclick = () => { t.hidden = true; fn(); }; } t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, act ? 9000 : 4500); }
-const status = s => $('status').textContent = s;
+let toastT; function toast(msg, act, fn) { const x = $('toast'), b = x.lastElementChild; ($('dlg').open ? $('dlg') : document.body).append(x);   // a modal window covers the page, so the message goes inside it
+  x.firstElementChild.textContent = t(msg); b.hidden = !act; if (act) { b.textContent = t(act); b.onclick = () => { x.hidden = true; fn(); }; } x.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => x.hidden = true, act ? 9000 : 4500); }
+const status = s => $('status').textContent = t(s);
 
 /* ---------- saving ---------- */
 function touch() { dirty = true; poem.updated = Date.now(); delete poem.sample; $('hint').hidden = true; clearTimeout(timer); if (auto) { status('Saving'); timer = setTimeout(save, 400); } else { status('Changes not saved'); $('save').hidden = false; } }
@@ -36,23 +53,23 @@ async function doSave() {
   const last = p.versions.at(-1); if (p.text.trim() && (!last || (Date.now() - last.at > 300000 && last.text !== p.text))) p.versions.push({ at: Date.now(), text: p.text, why: '' });
   if (p.versions.length > 40) p.versions.splice(1, p.versions.length - 40);
   try {
-    if (await store.put(p) === 'conflict') { p.id = store.newId(); p.rev = 0; p.title = (p.title || 'Untitled') + ' (this tab)'; if (p === poem) title.value = p.title; await store.put(p); toast('This poem was also changed in another tab. Both versions are kept.'); }
+    if (await store.put(p) === 'conflict') { p.id = store.newId(); p.rev = 0; p.title = t('{0} (this tab)', p.title || t('Untitled')); if (p === poem) title.value = p.title; await store.put(p); toast('This poem was also changed in another tab. Both versions are kept.'); }
     await store.setting('last', poem.id); store.clearEmergency(); channel?.postMessage({ id: p.id, rev: p.rev });
-    if (!dirty) status(store.lasting ? 'Saved in this browser ' + when(Date.now()).replace('today ', '') : 'Not saved: this browser blocks storage. Use a backup file.');
+    if (!dirty) status(store.lasting ? t('Saved in this browser {0}', when(Date.now(), true)) : 'Not saved: this browser blocks storage. Use a backup file.');
   } catch { dirty = true; $('save').hidden = false; status('Could not save. Try again, or download a backup.'); }
 }
 /** Before leaving a poem: autosave writes it; otherwise ask. Resolves false if the writer stays. */
 async function leave() {
   if (auto || !dirty) { await save(); return true; }
   return new Promise(done => { const d = $('dlg'), end = v => { d.removeEventListener('close', stay); d.close(); done(v); }, stay = () => done(false);
-    dialog('Save your changes?', el('p', { textContent: 'Autosave is off, and this poem has changes that are not saved.' }), el('div', { className: 'row' }, el('button', { textContent: 'Save', onclick: async () => { await save(true); end(true); } }), el('button', { textContent: 'Leave without saving', onclick: () => { dirty = false; $('save').hidden = true; end(true); } }))); d.addEventListener('close', stay, { once: true }); });
+    dialog(t('Save your changes?'), el('p', { tx: 'Autosave is off, and this poem has changes that are not saved.' }), el('div', { className: 'row' }, el('button', { tx: 'Save', onclick: async () => { await save(true); end(true); } }), el('button', { tx: 'Leave without saving', onclick: () => { dirty = false; $('save').hidden = true; end(true); } }))); d.addEventListener('close', stay, { once: true }); });
 }
 addEventListener('pagehide', () => { if (dirty && auto) store.emergency(poem); });
 addEventListener('beforeunload', e => { if (dirty && !auto) e.preventDefault(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && dirty && auto) { store.emergency(poem); save(); } });
 channel?.addEventListener('message', async e => { if (e.data?.id === poem?.id && e.data.rev > poem.rev && !dirty) { const p = await store.get(poem.id); if (p && !dirty) show(store.tidy(p), true); } });
 
-function show(p, quiet) { poem = p; title.value = p.title; text.value = p.text; $('hint').hidden = !p.sample; analyse(); drawPath(); if (!quiet) { drawWord(); store.setting('last', p.id).catch(() => {}); } status(p.rev ? 'Saved in this browser ' + when(p.updated).replace('today ', '') : p.sample ? 'Sample' : 'Nothing to save yet'); }
+function show(p, quiet) { poem = p; setLang(p.lang || 'en'); title.value = p.title; text.value = p.text; $('hint').hidden = !p.sample; analyse(); drawPath(); if (!quiet) { drawWord(); store.setting('last', p.id).catch(() => {}); } status(p.rev ? t('Saved in this browser {0}', when(p.updated, true)) : p.sample ? 'Sample' : 'Nothing to save yet'); }
 async function openPoem(id) { if (!await leave()) return; const p = await store.get(id); if (p) show(store.tidy(p)); $('dlg').close(); }
 
 /* ---------- reading the draft ---------- */
@@ -65,28 +82,36 @@ const stanzas = t => t.split(/\n\s*\n/).map(s => s.split('\n').filter(l => l.tri
 
 function analyse() {
   const lines = text.value.split('\n'), front = $('front'), back = $('back'); front.textContent = back.textContent = '';
-  const real = lines.filter(l => words(l).length), whole = lex && real.length ? scanPoem(real, lex) : null; let k = 0;
-  const letters = []; if (rhyme) { let from = 0; const flush = to => { const ix = []; for (let i = from; i < to; i++) if (words(lines[i]).length) ix.push(i); if (ix.length > 1) { const s = scheme(ix.map(i => words(lines[i]).at(-1).w), rhyme); ix.forEach((i, j) => letters[i] = s[j]); } from = to + 1; }; lines.forEach((l, i) => { if (!l.trim()) flush(i); }); flush(lines.length); }
+  const real = lines.filter(l => words(l).length), whole = lex && real.length ? (lang === 'es' ? es.scanPoem(real, lex) : scanPoem(real, lex)) : null; let k = 0;
+  const letters = []; if (lang === 'es') { if (whole) { const ix = lines.map((l, i) => words(l).length ? i : -1).filter(i => i >= 0), R = es.scheme(ix.map(i => words(lines[i]).at(-1).w)), big = whole.keep[0] > 8 || (!whole.keep.length && whole.lines.some(r => r.count > 8)); ix.forEach((i, j) => letters[i] = big && R.s[j] !== 'x' ? R.s[j].toUpperCase() : R.s[j]); letters.by = R.by; } } else if (rhyme) { let from = 0; const flush = to => { const ix = []; for (let i = from; i < to; i++) if (words(lines[i]).length) ix.push(i); if (ix.length > 1) { const s = scheme(ix.map(i => words(lines[i]).at(-1).w), rhyme); ix.forEach((i, j) => letters[i] = s[j]); } from = to + 1; }; lines.forEach((l, i) => { if (!l.trim()) flush(i); }); flush(lines.length); }
   let tr = 0, penta = 0;
   lines.forEach((l, li) => {
-    const f = el('div'), b = el('div'), W = words(l); let at = 0, r = null, t = null;
-    if (whole && W.length) { r = whole.metre === 'free' ? scanLine(l, lex, { limit: 2 }).readings[0] : whole.lines[k]; k++; if (!r?.syl) r = null; if (whole.metre === 'free') { t = traceOf(l); if (t) { tr++; if (t.metre === 'iambic' && t.feet >= 5) penta++; } } }
+    const f = el('div'), b = el('div'), W = words(l); let at = 0, r = null, t0 = null;
+    if (whole && W.length && lang === 'es') { r = whole.lines[k++]; if (whole.metre === 'free' && es.eleven(r)) { t0 = { from: 0, to: W.length - 1 }; tr++; } } else if (whole && W.length) { r = whole.metre === 'free' ? scanLine(l, lex, { limit: 2 }).readings[0] : whole.lines[k]; k++; if (!r?.syl) r = null; if (whole.metre === 'free') { t0 = traceOf(l); if (t0) { tr++; if (t0.metre === 'iambic' && t0.feet >= 5) penta++; } } }
     W.forEach((w, wi) => {
-      const gap = l.slice(at, w.at), lit = t && wi > t.from && wi <= t.to; f.append(gap); b.append(lit ? el('span', { className: 'tr', textContent: gap }) : gap);
-      const i = el('i', { textContent: w.text }); b.append(el('span', { className: t && wi >= t.from && wi <= t.to ? 'tr' : '', textContent: w.text }));
-      if (r) { const own = stress[w.w], S = r.syl.map((s, j) => ({ ...s, j })).filter(s => s.ti === wi), x = spots(w.text, S.length); S.forEach((s, j) => { const on = own?.length === S.length ? own[j] !== '0' : r.beats[s.j] === 's', q = !own && r.shaky?.[s.j]; const m = el('button', { className: 'mark' + (on ? ' s' : '') + (q ? ' q' : ''), tabIndex: -1, title: `${w.text}: ${on ? 'strong' : 'light'}. Tap to flip.`, onclick: () => flip(w.w, S.length, j, on) }); m.style.left = x[j] * 100 + '%'; m.setAttribute('aria-hidden', 'true'); i.append(m); }); }
+      const gap = l.slice(at, w.at), lit = t0 && wi > t0.from && wi <= t0.to; f.append(gap); b.append(lit ? el('span', { className: 'tr', textContent: gap }) : gap);
+      const i = el('i', { textContent: w.text }); b.append(el('span', { className: t0 && wi >= t0.from && wi <= t0.to ? 'tr' : '', textContent: w.text }));
+      if (r) { const own = stress[w.w], S = r.syl.map((s, j) => ({ ...s, j })).filter(s => s.ti === wi), x = lang === 'es' ? S.map(s => s.x) : spots(w.text, S.length); S.forEach((s, j) => { if (s.tie && s.on !== 1) { const u = el('span', { className: 'tie' + (j ? ' in' : '') }); u.style.left = x[j] * 100 + '%'; i.append(u); return; } const on = own?.length === S.length ? own[j] !== '0' : r.beats[s.j] === 's', q = !own && r.shaky?.[s.j]; const m = el('button', { className: 'mark' + (on ? ' s' : '') + (q ? ' q' : ''), tabIndex: -1, title: t(on ? '{0}: strong. Tap to flip.' : '{0}: light. Tap to flip.', w.text), onclick: () => flip(w.w, S.length, j, on) }); m.style.left = x[j] * 100 + '%'; m.setAttribute('aria-hidden', 'true'); i.append(m); }); }
       f.append(i); at = w.at + w.text.length;
     });
     f.append(l.slice(at) || (W.length ? '' : '\u200b')); b.append(l.slice(at) || (W.length ? '' : '\u200b'));
-    if (r) f.append(el('span', { className: 'gut', title: `${r.syl.length} syllables` + (letters[li] && letters[li] !== 'x' ? `, rhyme ${letters[li]}` : '') }, String(r.syl.length), el('b', { textContent: letters[li] && letters[li] !== 'x' ? letters[li] : '' })));
+    if (r) f.append(el('span', { className: 'gut', title: letters[li] && letters[li] !== 'x' ? t('{0} syllables, rhyme {1}', r.count ?? r.syl.length, letters[li]) : t('{0} syllables', r.count ?? r.syl.length) }, String(r.count ?? r.syl.length), el('b', { textContent: letters[li] && letters[li] !== 'x' ? letters[li] : '' })));
     front.append(f); back.append(b);
   });
   text.style.height = 'auto'; text.style.height = Math.max(300, front.scrollHeight, text.scrollHeight) + 'px'; $('sheet').classList.toggle('off', !showBeats);
+  if (lang === 'es') { $('sum').textContent = whole ? real.length < 2 ? t('Add another line and the meter will start to show.') : reading(whole, letters, tr) : ''; return; }
   const feet = whole ? Object.entries(whole.feet.reduce((a, f) => (a[f] = (a[f] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1])[0] : null;
   $('sum').textContent = !lex ? '' : !whole ? '' : real.length < 2 ? 'Add another line and the meter will start to show.' : whole.metre === 'iambic' && real.length >= 4 && whole.feet.filter((f, i) => f === (i % 2 ? 3 : 4)).length / real.length > .7 ? 'This moves in ballad meter: four beats, then three.' : whole.metre !== 'free' ? (feet[1] / real.length > .6 ? `This moves in ${metreName(whole.metre, +feet[0])}.` : `This moves in ${whole.metre} feet, with lines of different lengths.`) : tr ? `Free verse, with ${tr === 1 ? 'one line that leans' : tr + ' lines that lean'} into a meter${penta ? `, ${penta === 1 ? 'one' : penta} of them pentameter`.replace('one of them', 'and it is') : ''}.` : 'Free verse, with no steady meter.';
 }
+/** One plain sentence on a Spanish draft. */
+function reading(w, letters, tr) {
+  const c = w.feet, lo = Math.min(...c), hi = Math.max(...c), rh = letters.some(x => x && x !== 'x') ? `, con rima ${letters.by}` : '', off = c.filter(x => !w.keep.includes(x)).length;
+  if (w.metre === 'free') return `Verso libre, de ${lo === hi ? lo : `${lo} a ${hi}`} sílabas${rh}.` + (tr ? tr === 1 ? ' Un verso es endecasílabo.' : ` ${tr} versos son endecasílabos.` : '');
+  if (w.metre === 'mixta') return `Endecasílabos y heptasílabos${rh}.`;
+  const n = es.metreName(w.keep[0]), f = es.classify({ stanzas: stanzas(text.value) }, lex).form.name; return `${n[0].toUpperCase() + n.slice(1)}${rh}${off ? `; ${off === 1 ? 'un verso se sale' : off + ' versos se salen'} de la medida` : ''}.` + (/^verso/.test(f) ? '' : ` Forma: ${f}.`);
+}
 let anT; const later = () => { clearTimeout(anT); anT = setTimeout(analyse, 30); };
-function learn(w, s) { if (s) { stress[w] = s; lex.learn(w, s); } else { delete stress[w]; lex.user.delete(w); } traces.clear(); store.setting('stress', stress).catch(() => {}); analyse(); drawWord(); }
+function learn(w, s) { if (s) { stress[w] = s; lex.learn(w, s); } else { delete stress[w]; lex.user.delete(w); } traces.clear(); store.setting(stressKey(), stress).catch(() => {}); analyse(); drawWord(); }
 function flip(w, n, j, on) { if (n === 1) return learn(w, on ? '0' : '1'); const to = on ? (j + 1) % n : j; learn(w, Array.from({ length: n }, (_, i) => i === to ? '1' : '0').join('')); }
 
 /* ---------- the word under the cursor ---------- */
@@ -94,32 +119,39 @@ let cur = null;
 function caret() { const s = text.selectionStart, t = text.value, a = t.lastIndexOf('\n', s - 1) + 1, e = t.indexOf('\n', s), l = t.slice(a, e < 0 ? undefined : e), w = words(l).find(w => s - a >= w.at && s - a <= w.at + w.text.length); return w ? { ...w, start: a + w.at } : null; }
 function swap(to) { const c = cur; if (!c || text.value.substr(c.start, c.text.length) !== c.text) return; if (/^\p{Lu}/u.test(c.text)) to = to[0].toUpperCase() + to.slice(1); text.focus(); text.setSelectionRange(c.start, c.start + c.text.length); if (!document.execCommand('insertText', false, to)) { text.setRangeText(to, c.start, c.start + c.text.length, 'end'); text.dispatchEvent(new Event('input')); } }
 const base = w => [w, w.replace(/'s$/, ''), w.replace(/ies$/, 'y'), w.replace(/s$/, ''), w.replace(/es$/, ''), w.replace(/ed$/, ''), w.replace(/ed$/, 'e'), w.replace(/ing$/, ''), w.replace(/ing$/, 'e'), w.replace(/(.)\1(ed|ing)$/, '$1')];
+const baseEs = w => [w, w.replace(/s$/, ''), w.replace(/es$/, ''), w.replace(/ces$/, 'z'), w.replace(/as?$/, 'o'), w.replace(/ones$/, 'ón')];
 async function drawWord() {
   const box = $('word'); cur = lex ? caret() : null; const c = cur;
-  if (!c) { box.replaceChildren(el('p', { className: 'key', textContent: 'Put your cursor in a word for its stress, synonyms and rhymes.' })); return; }
+  if (!c) { box.replaceChildren(el('p', { className: 'key', tx: 'Put your cursor in a word for its stress, synonyms and rhymes.' })); return; }
   const now = lex.patterns(c.w)[0].s, n = now.length, mine = stress[c.w], dd = el('dd'); const dots = s => { const b = el('span', { className: 'beats' }); for (const x of s) b.append(el('u', { className: x === '0' ? '' : 's' })); return b; };
   const opts = n === 1 ? ['1', '0'] : Array.from({ length: n }, (_, j) => Array.from({ length: n }, (_, i) => i === j ? '1' : '0').join('')), main = n === 1 ? mine : now.replace(/2/g, '0');
-  for (const o of opts) dd.append(el('button', { className: 'chip', onclick: () => learn(c.w, o), aria: { pressed: String(main === o), label: n === 1 ? (o === '1' ? 'Strong' : 'Light') : `Stress on syllable ${o.indexOf('1') + 1} of ${n}` } }, dots(o)));
-  if (mine) dd.append(el('button', { className: 'chip quiet', textContent: 'Use the dictionary', onclick: () => learn(c.w, null) }));
-  const dl = el('dl', {}, el('dt', { textContent: 'Stress' }), dd), chips = L => el('dd', {}, ...L.map(x => el('button', { className: 'chip', textContent: x, onclick: () => swap(x) })));
-  const note = lex.has(c.w) || mine ? null : el('p', { className: 'key', textContent: 'Not in the dictionary, so this stress is a guess.' }), head = el('h2', { textContent: c.text }); box.replaceChildren(head, ...(note ? [note] : []), dl);
-  if (!syn) { syn = fetch('data/synonyms.json').then(r => r.json()).catch(() => (syn = null, {})); }
-  const S = await syn; if (cur !== c) return; const hits = [...new Set(base(c.w))].filter(w => S && Object.hasOwn(S, w)).map(w => [...new Set(S[w].flatMap(g => g.slice(1)))]), hit = []; for (let i = 0; hit.length < 18 && hits.some(h => h[i]); i++) for (const h of hits) if (h[i] && h[i] !== c.w && !hit.includes(h[i])) hit.push(h[i]);
-  dl.append(el('dt', { textContent: 'Synonyms' }), hit.length ? chips(hit) : el('dd', { className: 'key', textContent: 'None listed.' }));
+  const E = lang === 'es' ? es.split(c.w) : null;
+  if (E) { const w = el('p', { className: 'syl' }); E.syl.forEach((s, i) => { if (i) w.append('-'); w.append(el(now[i] !== '0' || n > 1 && !mine && i === E.stress ? 'b' : 'span', { textContent: s.text })); }); w.append(el('span', { className: 'key', textContent: es.kind(c.w) + (now.includes('1') ? '' : ', átona en el verso') })); dd.append(w); }
+  else for (const o of opts) dd.append(el('button', { className: 'chip', onclick: () => learn(c.w, o), aria: { pressed: String(main === o), label: n === 1 ? (o === '1' ? 'Strong' : 'Light') : `Stress on syllable ${o.indexOf('1') + 1} of ${n}` } }, dots(o)));
+  if (mine) dd.append(el('button', { className: 'chip quiet', tx: 'Use the dictionary', onclick: () => learn(c.w, null) }));
+  const dl = el('dl', {}, el('dt', { tx: 'Stress' }), dd), chips = L => el('dd', {}, ...L.map(x => el('button', { className: 'chip', textContent: x, onclick: () => swap(x) })));
+  const note = lex.has(c.w) || mine ? null : el('p', { className: 'key', tx: 'Not in the dictionary, so this stress is a guess.' }), head = el('h2', { textContent: c.text }); box.replaceChildren(head, ...(note ? [note] : []), dl);
+  const pk = packs[lang]; pk.syn ??= fetch(lang === 'es' ? 'data/es/synonyms.json' : 'data/synonyms.json').then(r => r.json()).catch(() => (pk.syn = null, {}));
+  const S = await pk.syn; if (cur !== c) return; const hits = [...new Set(E ? baseEs(c.w) : base(c.w))].filter(w => S && Object.hasOwn(S, w)).map(w => [...new Set(S[w].flatMap(g => g.slice(1)))]), hit = []; for (let i = 0; hit.length < 18 && hits.some(h => h[i]); i++) for (const h of hits) if (h[i] && h[i] !== c.w && !hit.includes(h[i])) hit.push(h[i]);
+  dl.append(el('dt', { tx: 'Synonyms' }), hit.length ? chips(hit) : el('dd', { className: 'key', tx: 'None listed.' }));
+  if (E) {
+    const k = es.rhymeKey(c.w), other = x => x.w !== c.w, full = k ? pk.rhymes.filter(x => other(x) && x.k.full === k.full).slice(0, 16) : [], got = new Set(full.map(x => x.w)), near = k ? pk.rhymes.filter(x => other(x) && !got.has(x.w) && x.k.vowels === k.vowels).slice(0, 12) : [];
+    dl.append(el('dt', { tx: 'Rhymes' }), full.length ? chips(full.map(x => x.w)) : el('dd', { className: 'key', tx: 'No exact rhymes.' })); if (near.length) dl.append(el('dt', { tx: 'Near rhymes' }), chips(near.map(x => x.w))); return;
+  }
   const key = rhyme.get(c.w), R = key ? groups.get(key).filter(w => w !== c.w).sort((a, b) => (freq.get(b) || 0) - (freq.get(a) || 0)).slice(0, 16) : [];
-  dl.append(el('dt', { textContent: 'Rhymes' }), R.length ? chips(R) : el('dd', { className: 'key', textContent: key ? 'No exact rhymes.' : 'Not in the rhyming dictionary.' }));
+  dl.append(el('dt', { tx: 'Rhymes' }), R.length ? chips(R) : el('dd', { className: 'key', tx: key ? 'No exact rhymes.' : 'Not in the rhyming dictionary.' }));
 }
 
 /* ---------- the walk ---------- */
-const life = p => p.born && p.died ? `${p.born} to ${p.died}` : p.born ? `born ${p.born}` : '';
+const life = p => p.born && p.died ? t('{0} to {1}', p.born, p.died) : p.born ? t('born {0}', p.born) : p.age || '';
 const record = s => index?.[s.n]?.title === s.title && index[s.n].poet === s.poet ? index[s.n] : index?.find(p => p.title === s.title && p.poet === s.poet);
 function walk(f, z, skip) {
-  const [a, b] = ($('era').value || '0-9999').split('-').map(Number), ok = p => !skip.has(p.poet) && (!$('era').value || (p.who[1] >= a && p.who[1] < b));
-  return lineage(f, z, index, stats.weights, { limit: 5, filter: ok }).map(r => { const n = r.near[0].p, w = n.who; return { poet: r.poet, born: w[1], died: w[2], nat: w[3], note: w[4], n: n.n, title: n.title, lines: n.lines, because: r.because }; }).sort((x, y) => y.born - x.born);
+  const [a, b] = ($('era').value || '0-9999').split('-').map(Number), Es = lang === 'es', place = byCountry ? $('place').value : '', yr = w => Es ? w[5] : w[1], ok = p => !skip.has(p.poet) && (!$('era').value || (yr(p.who) >= a && yr(p.who) < b)) && (!place || p.who[3] === place);
+  return lineage(f, z, index, stats.weights, { limit: 5, filter: ok, habits: Es ? { traits: es.TRAITS, says: es.TRAIT_WORDS, quiet: es.QUIET } : undefined }).map(r => { const n = r.near[0].p, w = n.who; return { poet: r.poet, born: w[1], died: w[2], nat: w[3], note: w[4], lang, age: Es ? w[6] : '', by: yr(w), n: n.n, title: n.title, lines: n.lines, because: Es ? r.because.map(inSpanish) : r.because }; }).sort((x, y) => y.by - x.by);
 }
 function begin() {
   const st = stanzas(text.value); if (st.flat().length < 3) { toast('Write at least three lines, then walk.'); text.focus(); return; }
-  const p = { stanzas: st }, stops = walk(fingerprint(classify(p, lex, rhyme)), standardise(voice(p, lex, rhyme, { maxLines: 40 }).traits, stats.stats), new Set());
+  const p = { stanzas: st }, c = lang === 'es' ? es.classify(p, lex) : classify(p, lex, rhyme), z = lang === 'es' ? standardise(es.voice(p, lex, c.scan).traits, stats.stats, es.TRAITS) : standardise(voice(p, lex, rhyme, { maxLines: 40 }).traits, stats.stats), stops = walk(fingerprint(c), z, new Set());
   if (!stops.length) { toast('No poets from that time are close. Try any time.'); return; }
   poem.trail = [{ from: '', stops }]; poem.at = 0; if (!poem.sample) touch(); drawPath();
 }
@@ -131,24 +163,24 @@ function onward(s) {
 }
 function keepPoet(s) { const i = poem.kept.findIndex(k => k.poet === s.poet); if (i < 0) poem.kept.push(s); else poem.kept.splice(i, 1); touch(); drawPath(); }
 async function readPoem(s) {
-  const r = record(s); if (!r) { toast('That poem is no longer in the collection.'); return; }
-  try { const S = await fetch(`data/poems/${r.n % 60}.json`).then(x => x.json()), st = S.find(x => x[0] === r.n)[1], b = el('div', { className: 'poem' }); st.forEach((v, i) => { if (i) b.append(el('p', { className: 'gap' })); v.forEach(l => b.append(el('p', { textContent: l }))); }); dialog(s.title, el('p', { textContent: [s.poet, life(s)].filter(Boolean).join(', ') }), b); }
+  const far = (s.lang || 'en') !== lang, r = far ? s : record(s); if (!r) { toast('That poem is no longer in the collection.'); return; }
+  try { const S = await fetch((s.lang || 'en') === 'es' ? `data/es/poems/${r.n % 12}.json` : `data/poems/${r.n % 60}.json`).then(x => x.json()), st = S.find(x => x[0] === r.n)[1], b = el('div', { className: 'poem' }); st.forEach((v, i) => { if (i) b.append(el('p', { className: 'gap' })); v.forEach(l => b.append(el('p', { textContent: l }))); }); dialog(s.title, el('p', { textContent: [s.poet, life(s)].filter(Boolean).join(', ') }), b); }
   catch { toast('That poem could not be loaded. Check your connection and try again.'); }
 }
-function beatDash() { const l = text.value.split('\n').find(l => words(l).length > 2), r = l && lex ? scanLine(l, lex, { limit: 1 }).readings[0] : null; return r ? [...r.beats] : [...'wsws']; }
+function beatDash() { const l = text.value.split('\n').find(l => words(l).length > 2), r = l && lex ? (lang === 'es' ? es.scanPoem(text.value.split('\n').filter(x => words(x).length), lex).lines[0] : scanLine(l, lex, { limit: 1 }).readings[0]) : null; return r ? lang === 'es' ? Array.from({ length: r.count }, (_, i) => r.at.includes(i + 1) ? 's' : 'w') : [...r.beats] : [...'wsws']; }
 function drawPath() {
   const T = poem.trail[poem.at], ol = $('trail'), kept = new Set(poem.kept.map(k => k.poet)); ol.textContent = '';
-  $('ptitle').textContent = !T ? 'See where your lines take you' : T.from ? `Walking on from ${T.from}` : 'Your lines sit near these poets'; $('plead').textContent = !T ? 'Iambler reads how your lines move, then walks you back through time to poets who moved the same way.' : T.from ? `These poets move the way ${T.from} does.` : 'The trail starts today and runs back in time. Its dashes are the beat of your first line.';
-  $('go').textContent = T ? 'Walk again from my poem' : 'Find my poets';
-  $('crumbs').replaceChildren(...(poem.trail.length > 1 ? poem.trail.map((t, i) => { const b = el('button', { textContent: t.from || 'Your poem', onclick: () => { poem.at = i; touch(); drawPath(); } }); if (i === poem.at) b.setAttribute('aria-current', 'step'); return b; }) : []));
+  $('ptitle').textContent = !T ? t('See where your lines take you') : T.from ? t('Walking on from {0}', T.from) : t('Your lines sit near these poets'); $('plead').textContent = !T ? t('Iambler reads how your lines move, then walks you back through time to poets who moved the same way.') : T.from ? t('These poets move the way {0} does.', T.from) : t('The trail starts today and runs back in time. Its dashes are the beat of your first line.');
+  $('go').textContent = t(T ? 'Walk again from my poem' : 'Find my poets');
+  $('crumbs').replaceChildren(...(poem.trail.length > 1 ? poem.trail.map((x, i) => { const b = el('button', { textContent: x.from || t('Your poem'), onclick: () => { poem.at = i; touch(); drawPath(); } }); if (i === poem.at) b.setAttribute('aria-current', 'step'); return b; }) : []));
   if (T) {
     for (const s of T.stops) { const u = encodeURIComponent(s.poet), k = kept.has(s.poet);
-      ol.append(el('li', {}, el('div', { className: 'yr', textContent: s.born ? 'born ' + s.born : 'date unknown' }), el('h3', { textContent: s.poet }), el('p', { className: 'meta', textContent: [s.nat, s.died && 'died ' + s.died].filter(Boolean).join(', ') + (s.note ? `. ${s.note} (unverified).` : '') }),
-        el('blockquote', {}, ...s.lines.map(l => el('p', { textContent: l })), el('p', { className: 'meta', textContent: 'from ' + s.title })), s.because.length ? el('p', { className: 'meta', textContent: (T.from ? 'They share: ' : 'You share: ') + s.because.join(', ') + '.' }) : null,
-        el('div', { className: 'row' }, el('button', { textContent: k ? 'Kept' : 'Keep this voice', aria: { pressed: String(k) }, onclick: () => keepPoet(s) }), el('button', { textContent: 'Walk on from here', disabled: !index, onclick: () => onward(s) }), el('button', { textContent: 'Read the poem', disabled: !index, onclick: () => readPoem(s) }), el('a', { href: `https://en.wikipedia.org/w/index.php?search=${u}`, target: '_blank', rel: 'noopener', textContent: 'Look them up' })))); }
+      ol.append(el('li', {}, el('div', { className: 'yr', textContent: s.born ? t('born {0}', s.born) : s.age || t('date unknown') }), el('h3', { textContent: s.poet }), el('p', { className: 'meta', textContent: [s.nat, s.died && t('died {0}', s.died)].filter(Boolean).join(', ') + (s.note ? `. ${s.note} (unverified).` : '') }),
+        el('blockquote', {}, ...s.lines.map(l => el('p', { textContent: l })), el('p', { className: 'meta', textContent: t('from {0}', s.title) })), s.because.length ? el('p', { className: 'meta', textContent: t(T.from ? 'They share: {0}.' : 'You share: {0}.', s.because.join(', ')) }) : null,
+        el('div', { className: 'row' }, el('button', { tx: k ? 'Kept' : 'Keep this voice', aria: { pressed: String(k) }, onclick: () => keepPoet(s) }), el('button', { tx: 'Walk on from here', disabled: !index, onclick: () => onward(s) }), el('button', { tx: 'Read the poem', disabled: !index, onclick: () => readPoem(s) }), el('a', { href: `https://${s.lang === 'es' ? 'es' : 'en'}.wikipedia.org/w/index.php?search=${u}`, target: '_blank', rel: 'noopener', tx: 'Look them up' })))); }
     drawTrail();
   }
-  const K = $('kept'); K.hidden = !poem.kept.length; if (poem.kept.length) K.replaceChildren(el('h2', { textContent: 'Voices with you' }), el('p', { className: 'lead', textContent: 'The poets you kept for this poem, oldest first.' }), el('div', { className: 'row' }, ...[...poem.kept].sort((a, b) => a.born - b.born).map(s => el('button', { textContent: s.poet + (s.born ? `, ${s.born}` : ''), onclick: () => readPoem(s) }))));
+  const K = $('kept'); K.hidden = !poem.kept.length; if (poem.kept.length) K.replaceChildren(el('h2', { tx: 'Voices with you' }), el('p', { className: 'lead', tx: 'The poets you kept for this poem, oldest first.' }), el('div', { className: 'row' }, ...[...poem.kept].sort((a, b) => (a.by || a.born) - (b.by || b.born)).map(s => el('button', { textContent: s.poet + (s.born ? `, ${s.born}` : ''), onclick: () => readPoem(s) }))));
 }
 function drawTrail() {
   const ol = $('trail'); ol.querySelector('svg')?.remove(); const L = [...ol.querySelectorAll('li')]; if (!L.length) return;
@@ -167,13 +199,13 @@ async function download() {
 }
 async function library() {
   await save(); const P = await store.list(), ul = el('ul');
-  for (const p of P) { const n = p.kept?.length || 0; ul.append(el('li', {}, el('div', {}, el('strong', { textContent: p.title || p.text.split('\n').find(l => l.trim())?.slice(0, 60) || 'Untitled' }), el('small', { textContent: `Changed ${when(p.updated)}${n ? `, ${n} ${n === 1 ? 'voice' : 'voices'} kept` : ''}` })), p.id === poem.id ? el('span', { className: 'key', textContent: 'Open now' }) : el('button', { textContent: 'Open', onclick: () => openPoem(p.id) }), el('button', { textContent: 'Copy', onclick: async () => { const c = store.tidy({ ...p, id: '', rev: 0, title: (p.title || 'Untitled') + ' (copy)', created: Date.now(), updated: Date.now() }); c.rev = 0; await store.put(c); library(); } }), el('button', { textContent: 'Delete', aria: { label: 'Delete ' + (p.title || 'Untitled') }, onclick: async () => { await store.remove(p.id); if (p.id === poem.id) { dirty = false; $('save').hidden = true; show(blank()); } library(); toast('Poem deleted.', 'Undo', async () => { const q = store.tidy(p); q.rev = 0; await store.put(q); if ($('dlg').open) library(); }); } }))); }
-  dialog('Your poems', P.length ? ul : el('p', { textContent: 'Nothing saved yet. Poems appear here as soon as you start typing.' }), el('p', { className: 'key', textContent: store.lasting ? 'Saved only in this browser on this device. Clearing site data deletes them, so download a backup now and then.' : 'This browser is blocking storage, so poems will be lost when you close the page. Download a backup.' }), el('div', { className: 'row' }, el('button', { textContent: 'Download a backup', onclick: download }), el('button', { textContent: 'Load a backup', onclick: () => $('file').click() })));
+  for (const p of P) { const n = p.kept?.length || 0; ul.append(el('li', {}, el('div', {}, el('strong', { textContent: p.title || p.text.split('\n').find(l => l.trim())?.slice(0, 60) || t('Untitled') }), el('small', { textContent: t('Changed {0}', when(p.updated)) + (n ? ', ' + t(n === 1 ? '{0} voice kept' : '{0} voices kept', n) : '') })), p.id === poem.id ? el('span', { className: 'key', tx: 'Open now' }) : el('button', { tx: 'Open', onclick: () => openPoem(p.id) }), el('button', { tx: 'Copy', onclick: async () => { const c = store.tidy({ ...p, id: '', rev: 0, title: t('{0} (copy)', p.title || t('Untitled')), created: Date.now(), updated: Date.now() }); c.rev = 0; await store.put(c); library(); } }), el('button', { tx: 'Delete', aria: { label: t('Delete {0}', p.title || t('Untitled')) }, onclick: async () => { await store.remove(p.id); if (p.id === poem.id) { dirty = false; $('save').hidden = true; show(blank()); } library(); toast('Poem deleted.', 'Undo', async () => { const q = store.tidy(p); q.rev = 0; await store.put(q); if ($('dlg').open) library(); }); } }))); }
+  dialog(t('Your poems'), P.length ? ul : el('p', { tx: 'Nothing saved yet. Poems appear here as soon as you start typing.' }), el('p', { className: 'key', tx: store.lasting ? 'Saved only in this browser on this device. Clearing site data deletes them, so download a backup now and then.' : 'This browser is blocking storage, so poems will be lost when you close the page. Download a backup.' }), el('div', { className: 'row' }, el('button', { tx: 'Download a backup', onclick: download }), el('button', { tx: 'Load a backup', onclick: () => $('file').click() })));
 }
-$('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { if (f.size > 5e7) throw new Error('That file is too large to be a backup.'); const r = await store.restore(await f.text()); stress = (await store.setting('stress')) || {}; if (lex) for (const [w, s] of Object.entries(stress)) lex.learn(w, s); toast(r.added ? `Added ${r.added} ${r.added === 1 ? 'poem' : 'poems'}.` : 'Everything in that backup is already here.'); library(); } catch (x) { toast(x.message); } };
+$('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { if (f.size > 5e7) throw new Error('That file is too large to be a backup.'); const r = await store.restore(await f.text()); for (const k of ['en', 'es']) { own[k] = (await store.setting(k === 'es' ? 'stress-es' : 'stress')) || {}; if (packs[k]?.lex) for (const [w, s] of Object.entries(own[k])) packs[k].lex.learn(w, s); } stress = own[lang]; toast(r.added ? t(r.added === 1 ? 'Added {0} poem.' : 'Added {0} poems.', r.added) : 'Everything in that backup is already here.'); library(); } catch (x) { toast(x.message); } };
 function versions() {
-  const V = [...poem.versions].reverse(), ul = el('ul'); for (const v of V) ul.append(el('li', {}, el('div', {}, el('strong', { textContent: when(v.at) + (v.why ? `, ${v.why}` : '') }), el('small', { textContent: v.text.split('\n').filter(Boolean).slice(0, 2).join(' / ') })), v.text === poem.text ? el('span', { className: 'key', textContent: 'Same as now' }) : el('button', { textContent: 'Go back to this', onclick: () => { const was = poem.text; poem.versions.push({ at: Date.now(), text: was, why: 'before going back' }); text.value = poem.text = v.text; touch(); analyse(); $('dlg').close(); toast('Went back to that version.', 'Undo', () => { text.value = poem.text = was; touch(); analyse(); }); } })));
-  dialog('Versions', el('p', { className: 'key', textContent: auto ? 'Iambler keeps a version every few minutes while you write.' : 'Autosave is off, so a version is kept when you save.' }), V.length ? ul : el('p', { textContent: 'No versions yet.' }));
+  const V = [...poem.versions].reverse(), ul = el('ul'); for (const v of V) ul.append(el('li', {}, el('div', {}, el('strong', { textContent: when(v.at) + (v.why ? ', ' + t(v.why) : '') }), el('small', { textContent: v.text.split('\n').filter(Boolean).slice(0, 2).join(' / ') })), v.text === poem.text ? el('span', { className: 'key', tx: 'Same as now' }) : el('button', { tx: 'Go back to this', onclick: () => { const was = poem.text; poem.versions.push({ at: Date.now(), text: was, why: 'before going back' }); text.value = poem.text = v.text; touch(); analyse(); $('dlg').close(); toast('Went back to that version.', 'Undo', () => { text.value = poem.text = was; touch(); analyse(); }); } })));
+  dialog(t('Versions'), el('p', { className: 'key', tx: auto ? 'Iambler keeps a version every few minutes while you write.' : 'Autosave is off, so a version is kept when you save.' }), V.length ? ul : el('p', { tx: 'No versions yet.' }));
 }
 
 /* ---------- controls ---------- */
@@ -188,21 +220,48 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 let rw = 0; const size = new ResizeObserver(() => { const w = innerWidth; if (w !== rw) { rw = w; analyse(); drawTrail(); } });
 
 /* ---------- opening ---------- */
-async function pull(files) { let got = 0; const total = files.reduce((a, f) => a + f[1], 0); return Promise.all(files.map(async ([u]) => { const r = await fetch(u); if (!r.ok) throw 0; const rd = r.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; const p = Math.min(99, got / total * 100); $('bar').value = p; $('loadt').textContent = `Loading the poems, ${Math.round(p)}%`; } return JSON.parse(await new Blob(parts).text()); })); }
-async function data() {
-  $('load').hidden = false; $('go').disabled = true;
-  try {
-    const [W, I, P] = await pull([['data/words.json', 3465902], ['data/index.json', 4211385], ['data/poets.json', 29568]]);
-    const pat = new Map(); rhyme = new Map(); groups = new Map(); freq = new Map(); for (const l of W.words) { const [w, s, k, f] = l.split('|'); pat.set(w, s); if (k) { const g = W.rhymes[k]; rhyme.set(w, g); let a = groups.get(g); if (!a) groups.set(g, a = []); if (f) { a.push(w); freq.set(w, +f); } } }
-    lex = new Lexicon({ patterns: pat, odds: W.odds }); for (const [w, s] of Object.entries(stress)) lex.learn(w, s); stats = W.voice; poets = P.poets;
-    index = I.map(([p, t, lines, z, fam, feet, sc, sd, rs, rd, fo, to], n) => ({ n, who: poets[p], poet: poets[p][0], title: t, lines, z: z.map(x => x / 20), metre: { family: P.families[fam], feet, name: metreName(P.families[fam], feet), score: sc / 1000, steadiness: sd / 100 }, rhyme: { stanza: rs, density: rd / 100 }, form: { name: P.forms[fo] }, topics: to.map(([i, w]) => ({ topic: P.topics[i], weight: w / 1000 })) }));
-    $('load').hidden = true; $('go').disabled = false; analyse(); if (poem.sample && !poem.trail.length) { const i = poem.text.indexOf('gazing'); text.setSelectionRange(i, i); drawWord(); begin(); } else drawPath(); if (document.activeElement === text) drawWord();
-  } catch (e) { console.error(e); $('loadt').replaceChildren('The poems did not load. You can still write and save. ', el('button', { textContent: 'Try again', onclick: data })); $('bar').value = 0; }
+async function pull(files) { let got = 0; const total = files.reduce((a, f) => a + f[1], 0); return Promise.all(files.map(async ([u]) => { const r = await fetch(u); if (!r.ok) throw 0; const rd = r.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; const p = Math.min(99, got / total * 100); $('bar').value = p; $('loadt').textContent = t('Loading the poems, {0}%', Math.round(p)); } return JSON.parse(await new Blob(parts).text()); })); }
+const unpack = (I, P, name) => I.map(([p, title, lines, z, fam, feet, sc, sd, rs, rd, fo, to], n) => ({ n, who: P.poets[p], poet: P.poets[p][0], title, lines, z: z.map(x => x / 20), metre: { family: P.families[fam], feet, name: name(P.families[fam], feet), score: sc / 1000, steadiness: sd / 100 }, rhyme: { stanza: rs, density: rd / 100 }, form: { name: P.forms[fo] }, topics: to.map(([i, w]) => ({ topic: P.topics[i], weight: w / 1000 })) }));
+async function loadPack(k) {
+  if (k === 'es') {
+    const [W, I, P] = await pull([['data/es/words.json', 160000], ['data/es/index.json', 760000], ['data/es/poets.json', 18000]]), n = {}; for (const p of P.poets) if (p[3]) n[p[3]] = (n[p[3]] || 0) + 1;
+    return { lex: new es.Lexicon(), rhymes: W.words.map(w => ({ w, k: es.rhymeKey(w) })).filter(x => x.k), stats: W.voice, places: Object.keys(n).filter(c => n[c] > 1).sort((a, b) => a.localeCompare(b, 'es')), index: unpack(I, P, (f, c) => c ? es.metreName(c) : f === 'mixta' ? 'endecasílabos y heptasílabos' : 'sin medida fija') };
+  }
+  const [W, I, P] = await pull([['data/words.json', 3465902], ['data/index.json', 4211385], ['data/poets.json', 29568]]);
+  const pat = new Map(), rhyme = new Map(), groups = new Map(), freq = new Map(); for (const l of W.words) { const [w, s, k, f] = l.split('|'); pat.set(w, s); if (k) { const g = W.rhymes[k]; rhyme.set(w, g); let a = groups.get(g); if (!a) groups.set(g, a = []); if (f) { a.push(w); freq.set(w, +f); } } }
+  return { lex: new Lexicon({ patterns: pat, odds: W.odds }), rhyme, groups, freq, stats: W.voice, index: unpack(I, P, metreName) };
 }
+/** Puts one language's rules and poems in use. Until they arrive, the page still writes and saves. */
+function use(p) { ({ lex = null, rhyme = null, groups = null, freq = null, stats = null, index = null } = p || {}); traces.clear(); if (p?.places && $('place').options.length < 2) for (const c of p.places) $('place').add(new Option(c, c)); }
+async function data() {
+  const k = lang; $('load').hidden = !!packs[k]?.lex; $('go').disabled = true; $('bar').value = 0;
+  try {
+    const p = packs[k]?.lex ? packs[k] : packs[k] = await loadPack(k); for (const [w, s] of Object.entries(own[k])) p.lex.learn(w, s); if (lang !== k) return;
+    use(p); $('load').hidden = true; $('go').disabled = false; analyse(); if (poem.sample && !poem.trail.length) { const i = poem.text.indexOf(samples[k].word); text.setSelectionRange(i, i); drawWord(); begin(); } else drawPath(); if (document.activeElement === text) drawWord();
+  } catch (e) { console.error(e); if (lang !== k) return; $('loadt').replaceChildren(t('The poems did not load. You can still write and save. '), el('button', { tx: 'Try again', onclick: data })); $('bar').value = 0; }
+}
+
+/* ---------- language ---------- */
+const fixed = []; { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n; n = w.nextNode();) { const s = n.data.trim(); if (s && Object.hasOwn(ES, s)) fixed.push([n, s, n.data]); } }
+const attrs = [...document.querySelectorAll('[placeholder],[aria-label]')].flatMap(e => ['placeholder', 'aria-label'].filter(a => Object.hasOwn(ES, e.getAttribute(a) || '')).map(a => [e, a, e.getAttribute(a)]));
+let started = false;
+
+/** The page speaks the language of the poem that is open. */
+function setLang(k) {
+  if (started && lang === k) return; started = true; lang = k; document.documentElement.lang = text.lang = title.lang = k; $('lang').value = k; $('place').parentElement.hidden = !byCountry; $('tiekey').hidden = k !== 'es'; stress = own[k];
+  for (const [n, s, raw] of fixed) n.data = raw.replace(s, t(s)); for (const [e, a, s] of attrs) e.setAttribute(a, t(s));
+  use(packs[k]); store.setting('lang', k).catch(() => {}); queueMicrotask(data);
+}
+const sample = k => ({ ...blank(), lang: k, title: samples[k].title, text: samples[k].text, sample: true });
+$('lang').onchange = e => {
+  const k = e.target.value; if (poem.sample) return show(sample(k)); if (!poem.text.trim() && !poem.title.trim()) return show({ ...blank(), lang: k });
+  poem.lang = k; poem.trail = []; poem.at = 0; show(poem, true); drawWord(); touch(); toast(k === 'es' ? 'This poem is now read as Spanish.' : 'This poem is now read as English.');
+};
 (async () => {
-  await store.open(); stress = (await store.setting('stress').catch(() => null)) || {}; if (await store.setting('beats').catch(() => null) === false) { showBeats = false; $('beats').setAttribute('aria-pressed', 'false'); }
+  await store.open(); own.en = (await store.setting('stress').catch(() => null)) || {}; own.es = (await store.setting('stress-es').catch(() => null)) || {}; if (await store.setting('beats').catch(() => null) === false) { showBeats = false; $('beats').setAttribute('aria-pressed', 'false'); }
   if (await store.setting('autosave').catch(() => null) === false) setAuto(false, true);
   const lost = store.rescue(); if (lost) { const now = await store.get(lost.id); if (!now || lost.updated > now.updated) { lost.rev = now?.rev || 0; await store.put(lost).catch(() => {}); } store.clearEmergency(); }
   const last = await store.setting('last').catch(() => null), all = await store.list().catch(() => []), p = all.find(x => x.id === last) || all[0];
-  show(p ? store.tidy(p) : { ...blank(), title: 'To the Moon', text: SAMPLE, sample: true }); size.observe(document.body); document.fonts?.ready.then(() => { analyse(); drawTrail(); }); data();
+  const said = await store.setting('lang').catch(() => null), first = said || (/^es\b/.test(navigator.language) ? 'es' : 'en');
+  show(p ? store.tidy(p) : sample(first)); size.observe(document.body); document.fonts?.ready.then(() => { analyse(); drawTrail(); });
 })();
