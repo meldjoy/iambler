@@ -84,7 +84,7 @@ function analyse() {
   const lines = text.value.split('\n'), front = $('front'), back = $('back'); front.textContent = back.textContent = '';
   const real = lines.filter(l => words(l).length), whole = lex && real.length ? (lang === 'es' ? es.scanPoem(real, lex) : scanPoem(real, lex)) : null; let k = 0;
   const letters = []; if (lang === 'es') { if (whole) { const ix = lines.map((l, i) => words(l).length ? i : -1).filter(i => i >= 0), R = es.scheme(ix.map(i => words(lines[i]).at(-1).w)), big = whole.keep[0] > 8 || (!whole.keep.length && whole.lines.some(r => r.count > 8)); ix.forEach((i, j) => letters[i] = big && R.s[j] !== 'x' ? R.s[j].toUpperCase() : R.s[j]); letters.by = R.by; } } else if (rhyme) { let from = 0; const flush = to => { const ix = []; for (let i = from; i < to; i++) if (words(lines[i]).length) ix.push(i); if (ix.length > 1) { const s = scheme(ix.map(i => words(lines[i]).at(-1).w), rhyme, .8, true); ix.forEach((i, j) => letters[i] = s[j]); } from = to + 1; }; lines.forEach((l, i) => { if (!l.trim()) flush(i); }); flush(lines.length); }
-  let tr = 0, penta = 0;
+  let tr = 0, penta = 0; const beatsOf = [];
   lines.forEach((l, li) => {
     const f = el('div'), b = el('div'), W = words(l); let at = 0, r = null, t0 = null;
     if (whole && W.length && lang === 'es') { r = whole.lines[k++]; if (whole.metre === 'free' && es.eleven(r)) { t0 = { from: 0, to: W.length - 1 }; tr++; } } else if (whole && W.length) { r = whole.metre === 'free' ? scanLine(l, lex, { limit: 2 }).readings[0] : whole.lines[k]; k++; if (!r?.syl) r = null; if (whole.metre === 'free') { t0 = traceOf(l); if (t0) { tr++; if (t0.metre === 'iambic' && t0.feet >= 5) penta++; } } }
@@ -96,9 +96,10 @@ function analyse() {
     });
     f.append(l.slice(at) || (W.length ? '' : '\u200b')); b.append(l.slice(at) || (W.length ? '' : '\u200b'));
     if (r) f.append(el('span', { className: 'gut', title: letters[li] && letters[li] !== 'x' ? t('{0} syllables, rhyme {1}', r.count ?? r.syl.length, letters[li]) : t('{0} syllables', r.count ?? r.syl.length) }, String(r.count ?? r.syl.length), el('b', { textContent: letters[li] && letters[li] !== 'x' ? letters[li] : '' })));
+    if (r) beatsOf.push(lang === 'es' ? Array.from({ length: r.count }, (_, i) => r.at.includes(i + 1) ? 's' : 'w').join('') : r.beats);
     front.append(f); back.append(b);
   });
-  text.style.height = 'auto'; text.style.height = Math.max(300, front.scrollHeight, text.scrollHeight) + 'px'; $('sheet').classList.toggle('off', !showBeats);
+  drawLand(beatsOf); text.style.height = 'auto'; text.style.height = Math.max(300, front.scrollHeight, text.scrollHeight) + 'px'; $('sheet').classList.toggle('off', !showBeats);
   if (lang === 'es') { $('sum').textContent = whole ? real.length < 2 ? t('Add another line and the meter will start to show.') : reading(whole, letters, tr) : ''; return; }
   const feet = whole ? Object.entries(whole.feet.reduce((a, f) => (a[f] = (a[f] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1])[0] : null;
   $('sum').textContent = !lex ? '' : !whole ? '' : real.length < 2 ? 'Add another line and the meter will start to show.' : whole.metre === 'iambic' && real.length >= 4 && whole.feet.filter((f, i) => f === (i % 2 ? 3 : 4)).length / real.length > .7 ? 'This moves in ballad meter: four beats, then three.' : whole.metre !== 'free' ? (feet[1] / real.length > .6 ? `This moves in ${metreName(whole.metre, +feet[0])}.` : `This moves in ${whole.metre} feet, with lines of different lengths.`) : tr ? `Free verse, with ${tr === 1 ? 'one line that leans' : tr + ' lines that lean'} into a meter${penta ? `, ${penta === 1 ? 'one' : penta} of them pentameter`.replace('one of them', 'and it is') : ''}.` : 'Free verse, with no steady meter.';
@@ -113,6 +114,22 @@ function reading(w, letters, tr) {
 let anT; const later = () => { clearTimeout(anT); anT = setTimeout(analyse, 30); };
 function learn(w, s) { if (s) { stress[w] = s; lex.learn(w, s); } else { delete stress[w]; lex.user.delete(w); } traces.clear(); store.setting(stressKey(), stress).catch(() => {}); analyse(); drawWord(); }
 function flip(w, n, j, on) { if (n === 1) return learn(w, on ? '0' : '1'); const to = on ? (j + 1) % n : j; learn(w, Array.from({ length: n }, (_, i) => i === to ? '1' : '0').join('')); }
+
+/* ---------- the land: every ridge is a line of the poem, rising on its strong beats ---------- */
+const REST = ['wswswswsws', 'wswswsws', 'swswswsw', 'wwswwswws', 'wswswswsws'];
+let landWas = '';
+function drawLand(rows) {
+  const L = rows.filter(b => b && b.length > 1 && b.length < 22), use = L.length ? L : REST, N = 5, box = $('land').getBoundingClientRect(), W = Math.round(Math.max(330, Math.min(1500, 170 * box.width / (box.height || 170)))), key = W + use.slice(0, N).join('/'); if (key === landWas) return; landWas = key;
+  const n0 = b => b.length, ridge = (b, base, amp, k) => { const n = b.length, P = [...b].map((c, i) => [(i + .5) / n * W, base + (c === 's' ? -amp : amp * .6) + Math.sin((i / n) * 3.2 + k * 1.9) * amp * .55]); P.unshift([-30, P[0][1] + (b[0] === 's' ? amp : -amp * .5)]); P.push([W + 30, P.at(-1)[1] + (b.at(-1) === 's' ? amp : -amp * .5)]);
+    let d = `M${P[0][0]} ${P[0][1].toFixed(1)}`; for (let i = 1; i < P.length; i++) { const [x0, y0] = P[i - 1], [x, y] = P[i], h = (x - x0) * .46; d += `C${(x0 + h).toFixed(1)} ${y0.toFixed(1)} ${(x - h).toFixed(1)} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; } return { d, P: P.slice(1, -1) }; };
+  $('land').setAttribute('viewBox', `0 0 ${W} 170`); let out = `<circle cx="${Math.round(W * .84)}" cy="27" r="15" fill="var(--gorse)"/>`;
+  for (let k = 0; k < N; k++) { // far ridges first; the nearest one is the poem's first line
+    const j = N - 1 - k, b = use[j % use.length], t = k / (N - 1), { d, P } = ridge(b, 56 + k * 23, (13 - k * 1.1) * Math.min(1, W / n0(b) / 34), j), fill = k === N - 1 ? 'var(--heath)' : `color-mix(in oklab, var(--heath2) ${Math.round(Math.min(1, t * 1.34) * 100)}%, var(--far))`;
+    out += `<path d="${d}V175H-30z" fill="${fill}"/>`; if (k < N - 1) for (let e = 1; e < 4; e++) out += `<path d="${d}" transform="translate(0 ${e * 5})" fill="none" stroke="var(--sky)" stroke-opacity="${(.42 - e * .09).toFixed(2)}" stroke-width=".9"/>`;
+    if (k === N - 1) out += P.map(([x, y], i) => b[i] === 's' ? `<path d="M${(x - 7).toFixed(1)} ${(y - 8).toFixed(1)}h14" stroke="var(--gorse)" stroke-width="4" stroke-linecap="round"/>` : `<circle cx="${x.toFixed(1)}" cy="${(y - 8).toFixed(1)}" r="2.3" fill="var(--gorse)"/>`).join('');
+  }
+  $('land').innerHTML = out;
+}
 
 /* ---------- the word under the cursor ---------- */
 let cur = null;
@@ -170,7 +187,7 @@ async function readPoem(s) {
 function beatDash() { const l = text.value.split('\n').find(l => words(l).length > 2), r = l && lex ? (lang === 'es' ? es.scanPoem(text.value.split('\n').filter(x => words(x).length), lex).lines[0] : scanLine(l, lex, { limit: 1 }).readings[0]) : null; return r ? lang === 'es' ? Array.from({ length: r.count }, (_, i) => r.at.includes(i + 1) ? 's' : 'w') : [...r.beats] : [...'wsws']; }
 function drawPath() {
   const T = poem.trail[poem.at], ol = $('trail'), kept = new Set(poem.kept.map(k => k.poet)); ol.textContent = '';
-  $('ptitle').textContent = !T ? t('See where your lines take you') : T.from ? t('Walking on from {0}', T.from) : t('Your lines sit near these poets'); $('plead').textContent = !T ? t('Iambler reads how your lines move, then walks you back through time to poets who moved the same way.') : T.from ? t('These poets move the way {0} does.', T.from) : t('The trail starts today and runs back in time. Its dashes are the beat of your first line.');
+  $('ptitle').textContent = !T ? t('See where your lines take you') : T.from ? t('Walking on from {0}', T.from) : t('Your lines sit near these poets'); $('plead').textContent = !T ? t('Iambler reads how your lines move, then walks you back through time to poets who moved the same way.') : T.from ? t('These poets move the way {0} does.', T.from) : t('The trail starts today and runs back in time. Its dashes are the beat of your first line, and the hills rise wherever your lines do.');
   $('go').textContent = t(T ? 'Walk again from my poem' : 'Find my poets');
   $('crumbs').replaceChildren(...(poem.trail.length > 1 ? poem.trail.map((x, i) => { const b = el('button', { textContent: x.from || t('Your poem'), onclick: () => { poem.at = i; touch(); drawPath(); } }); if (i === poem.at) b.setAttribute('aria-current', 'step'); return b; }) : []));
   if (T) {

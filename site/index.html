@@ -63,7 +63,7 @@ header select{background:none;border:1.5px solid var(--line);color:var(--ink);mi
 <style>
 .path{background:var(--heath);color:var(--onheath);position:relative;display:flex;flex-direction:column}
 .path button{border-color:color-mix(in srgb,var(--onheath) 38%,transparent)}.path button:hover{border-color:var(--onheath)}
-.land{display:block;width:100%;height:clamp(110px,15vw,170px);background:var(--far)}
+.land{display:block;width:100%;height:clamp(130px,16vw,190px);background:var(--sky)}
 .path .in{padding:18px max(20px,2.2vw) 32px;display:grid;gap:14px}
 .path h2{font:800 36px/1.05 Alegreya,Constantia,serif}.lead{color:var(--onsoft);max-width:54ch}
 .path .go{background:var(--gorse);color:#2c2016;border-color:var(--gorse);font-weight:800;font-size:18px;padding:0 20px}.path .go:disabled{opacity:.6;cursor:default}
@@ -84,7 +84,7 @@ dialog li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:10p
 footer a{color:inherit}footer{padding:16px max(20px,2.4vw);border-top:1.5px solid var(--line);color:var(--soft);font-size:15px}
 </style>
 <section class="path" aria-label="Your path">
-<svg class="land" viewBox="0 0 800 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 96C90 40 170 44 250 82S430 122 520 66s190-38 280 10v94H0z" fill="var(--far)"/><path d="M0 0h800v76C710 28 610 10 520 66S330 120 250 82 90 40 0 96z" fill="var(--sky)"/><circle cx="640" cy="34" r="15" fill="var(--gorse)"/><path d="M0 128c110-50 230-30 340 2s300 22 460-34v74H0z" fill="var(--heath2)"/><path d="M0 158c150-44 300-14 420-4s260-8 380-26v42H0z" fill="var(--heath)"/><g fill="var(--gorse)"><circle cx="86" cy="118" r="4"/><circle cx="98" cy="112" r="5"/><circle cx="111" cy="117" r="4"/><circle cx="596" cy="137" r="4"/><circle cx="608" cy="131" r="5"/><circle cx="700" cy="128" r="4"/><circle cx="711" cy="122" r="5"/></g></svg>
+<svg class="land" id="land" viewBox="0 0 800 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
 <div class="in"><h2 id="ptitle">See where your lines take you</h2><p class="lead" id="plead">Iambler reads how your lines move, then walks you back through time to poets who moved the same way.</p>
 <div id="load"><progress id="bar" max="100" value="0" aria-label="Loading the poems"></progress><p class="lead" id="loadt">Loading the poems</p></div>
 <div class="row"><button class="go" id="go" disabled>Find my poets</button><label class="row"><span class="lead">from</span><select id="era" aria-label="Period"><option value="">any time</option><option value="0-1700">before 1700</option><option value="1700-1800">the 1700s</option><option value="1800-1860">1800 to 1860</option><option value="1860-1999">after 1860</option></select></label><label class="row" hidden><span class="lead">born in</span><select id="place" aria-label="Country"><option value="">any country</option></select></label></div>
