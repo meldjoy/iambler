@@ -154,8 +154,8 @@ function drawTrail() {
   const ol = $('trail'); ol.querySelector('svg')?.remove(); const L = [...ol.querySelectorAll('li')]; if (!L.length) return;
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), P = L.map((l, i) => [i % 2 ? 24 : 64, l.offsetTop + 15]); svg.setAttribute('aria-hidden', 'true'); P.unshift([44, -14]); P.push([P.at(-1)[0] === 24 ? 60 : 28, ol.offsetHeight - 8]);
   let d = `M${P[0]}`; for (let i = 1; i < P.length; i++) { const [x0, y0] = P[i - 1], [x, y] = P[i], h = (y - y0) / 2, s = i % 2 ? 26 : -26; d += h > 60 ? `C${x0 - s} ${y0 + h * .7} ${x + s * .8} ${y - h * .8} ${x} ${y}` : `C${x0} ${y0 + h} ${x} ${y - h} ${x} ${y}`; }
-  const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#ffd42e'); p.setAttribute('stroke-width', '5'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-dasharray', beatDash().flatMap(b => [b === 's' ? 13 : .1, 11]).join(' ')); svg.append(p);
-  P.slice(1, -1).forEach(([x, y]) => { const c = document.createElementNS(NS, 'circle'); for (const [k, v] of Object.entries({ cx: x, cy: y, r: 11, fill: '#ffd42e', stroke: 'var(--heath)', 'stroke-width': 6 })) c.setAttribute(k, v); svg.append(c); }); ol.prepend(svg);
+  const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'var(--gorse)'); p.setAttribute('stroke-width', '5'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-dasharray', beatDash().flatMap(b => [b === 's' ? 13 : .1, 11]).join(' ')); svg.append(p);
+  P.slice(1, -1).forEach(([x, y]) => { const c = document.createElementNS(NS, 'circle'); for (const [k, v] of Object.entries({ cx: x, cy: y, r: 11, fill: 'var(--gorse)', stroke: 'var(--heath)', 'stroke-width': 6 })) c.setAttribute(k, v); svg.append(c); }); ol.prepend(svg);
 }
 
 /* ---------- dialogs ---------- */
