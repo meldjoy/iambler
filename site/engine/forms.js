@@ -33,7 +33,7 @@ export const FORMS = {
     F('ottava', 'ottava rima', 'Eight pentameter lines, closed by a couplet.', { ...I5, rhyme: ['abababcc'], stanza: 8, more: true }),
     F('spenserian', 'Spenserian stanza', 'Eight pentameter lines and a longer ninth.', { meter: 'iambic', feet: [5, 5, 5, 5, 5, 5, 5, 5, 6], rhyme: ['ababbcbcc'], stanza: 9, more: true }),
     F('terza', 'terza rima', 'Tercets that hand their middle rhyme on to the next.', { ...I5, chain: true, stanza: 3, more: true }),
-    F('heroic', 'heroic couplets', 'Pentameter lines rhymed in pairs.', { ...I5, rhyme: ['aa'], stanza: 2, loose: true, more: true }),
+    F('heroic', 'heroic couplets', 'Pentameter lines rhymed in pairs.', { ...I5, rhyme: ['aa'], stanza: 2, loose: true, more: true, prior: .04 }),
     F('tetracouplet', 'four-beat couplets', 'Four-beat lines rhymed in pairs.', { ...I4, rhyme: ['aa'], stanza: 2, loose: true, more: true }),
     F('blank', 'blank verse', 'Steady pentameter without rhyme.', { ...I5, unrhymed: true, rhyme: ['x'], stanza: 1, loose: true, more: true }),
     F('sestina', 'sestina', 'Six end words return in a fixed order through six stanzas, then close in three lines.', { ends: true, lines: 39, breaks: [6, 12, 18, 24, 30, 36] }),
@@ -64,6 +64,12 @@ export const FORMS = {
     F('tanka-es', 'tanka', 'Cinco versos de 5, 7, 5, 7 y 7 sílabas, sin rima.', { syl: [5, 7, 5, 7, 7], rhyme: ['xxxxx'], lines: 5, breaks: [3] }),
   ],
 };
+// How a sentence names each form, then its Wikipedia articles, best first.
+const SAID = {
+  en: { shakespearean: ["a Shakespearean sonnet", "Sonnet"], petrarchan: ["a Petrarchan sonnet", "Petrarchan sonnet"], spenseriansonnet: ["a Spenserian sonnet", "Spenserian sonnet"], sonnet: ["a sonnet with its own rhymes", "Sonnet"], villanelle: ["a villanelle", "Villanelle"], triolet: ["a triolet", "Triolet"], limerick: ["a limerick", "Limerick (poetry)"], haiku: ["a haiku", "Haiku"], tanka: ["a tanka", "Tanka", "Waka (poetry)"], cinquain: ["an American cinquain", "Cinquain"], ballad: ["ballad stanzas", "Ballad stanza"], memoriam: ["In Memoriam stanzas", "In Memoriam stanza", "Quatrain"], elegiac: ["elegiac stanzas", "Elegiac stanza", "Quatrain"], longmeter: ["long meter", "Long metre"], rubaiyat: ["rubaiyat stanzas", "Ruba'i"], royal: ["rhyme royal", "Rhyme royal"], ottava: ["ottava rima", "Ottava rima"], spenserian: ["Spenserian stanzas", "Spenserian stanza"], terza: ["terza rima", "Terza rima"], heroic: ["heroic couplets", "Heroic couplet", "Couplet"], tetracouplet: ["four-beat couplets", "Couplet"], blank: ["blank verse", "Blank verse"], sestina: ["a sestina", "Sestina"], pantoum: ["a pantoum", "Pantoum"] },
+  es: { soneto: ["un soneto", "Soneto"], sonetoingles: ["un soneto inglés", "Soneto inglés", "Soneto"], sonetoalejandrino: ["un soneto alejandrino", "Alejandrino"], sonetolibre: ["un soneto de rima libre", "Soneto"], romance: ["un romance", "Romance (poesía)", "Romance (poema)", "Romancero"], romancillo: ["un romancillo", "Romancillo"], redondilla: ["redondillas", "Redondilla"], cuarteta: ["cuartetas", "Cuarteta"], copla: ["una copla", "Copla"], seguidilla: ["una seguidilla", "Seguidilla (poesía)"], decima: ["una décima", "Décima"], quintilla: ["quintillas", "Quintilla"], lira: ["una lira", "Lira (poesía)"], octava: ["una octava real", "Octava real"], cuarteto: ["cuartetos", "Cuarteto (poesía)"], serventesio: ["serventesios", "Serventesio"], tercetos: ["tercetos encadenados", "Tercetos encadenados", "Terceto encadenado", "Terceto"], pareados: ["pareados", "Pareado"], silva: ["una silva", "Silva (estrofa)"], blanco: ["endecasílabos blancos", "Verso blanco"], "haiku-es": ["un haiku", "Haiku"], "tanka-es": ["un tanka", "Tanka (poesía)", "Tanka"] },
+};
+for (const l of ['en', 'es']) for (const f of FORMS[l]) [f.said, ...f.wiki] = SAID[l][f.id];
 export const formById = (lang, id) => FORMS[lang].find(f => f.id === id) || null;
 
 /** The rule for every line up to n: {r: rhyme label or null, again: line it repeats, end: line whose last word returns}. */
@@ -148,7 +154,7 @@ function enough(r, m) {
   if (f.syl && /^x+$/.test(f.rhyme?.[0] || '') && f.lines) return (r.whole ? r.length === 1 : r.length === 1 && n >= 2) && r.clash === 0;
   if (f.unrhymed) return n >= 6 && r.clash / n < .15 && r.length >= .8;
   if (f.mixed) { const k = i => m.fit(i, { syl: [7] }) > m.fit(i, { syl: [11] }), s = Array.from({ length: n }, (_, i) => k(i)).filter(Boolean).length / n; return n >= 6 && r.length > .85 && s > .15 && s < .85; }
-  const need = f.id === 'heroic' || f.id === 'tetracouplet' || f.id === 'pareados' ? 1.5 : 1; return r.hit >= need && r.rhyme >= .7;
+  const need = f.id === 'heroic' || f.id === 'tetracouplet' || f.id === 'pareados' ? n < 4 ? 1 : 1.5 : 1; return r.hit >= need && r.rhyme >= .7;
 }
 /**
  * Forms the draft could be or become, likeliest first. The last line may still be half written, so it is allowed to miss.
@@ -163,6 +169,16 @@ export function suggest(m, { limit = 3 } = {}) {
   }
   if (out.some(r => r.f.lines === 14 && !r.f.own)) out.splice(0, out.length, ...out.filter(r => !r.f.own));
   out.sort((a, b) => b.score - a.score); return out.filter(r => r.score > out[0].score - .22).slice(0, limit);
+}
+/** How sure to sound about suggestion r: 'done', 'nearly' or 'near' (with how many lines are left), 'seems' or 'start'. */
+export function tone(r, all) {
+  const f = r.f, others = all.filter(x => x !== r), lead = others.length ? r.score - Math.max(...others.map(x => x.score)) : 1;
+  const alone = ['limerick', 'lira', 'decima'].includes(f.id);   // one stanza of these is a poem
+  if (r.whole && (f.lines || alone && r.n === f.stanza)) return { is: 'done' };
+  const left = f.lines ? f.lines - r.n : f.id === 'limerick' && r.n < 5 ? 5 - r.n : 0;
+  if (lead < 0) return { is: 'other' };
+  if (left && left <= 3 && (r.n / (r.n + left) >= .6) && !r.open) return { is: lead >= .09 ? 'nearly' : 'near', left };
+  return { is: (lead >= .09 && (r.n > 3 || f.id === 'limerick')) || r.n >= 8 ? 'seems' : 'start' };
 }
 /** What the form asks of the next line (index i): its length, and the line it rhymes with or repeats. */
 export function next(r, i) {

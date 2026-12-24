@@ -119,6 +119,23 @@ function learn(w, s) { if (s) { stress[w] = s; lex.learn(w, s); } else { delete 
 function flip(w, n, j, on) { if (n === 1) return learn(w, on ? '0' : '1'); const to = on ? (j + 1) % n : j; learn(w, Array.from({ length: n }, (_, i) => i === to ? '1' : '0').join('')); }
 
 /* ---------- forms the draft could become, or the one the writer picked ---------- */
+const background = new Map(); let aboutOpen = '';
+/** The opening of the form's Wikipedia article, fetched only when asked for. Nothing the writer typed is sent. */
+async function readAbout(f, L) {
+  for (const w of f.wiki) { const r = await fetch(`https://${L}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(w.replace(/ /g, '_'))}`, { credentials: 'omit', referrerPolicy: 'no-referrer' }); if (r.status === 404) continue; if (!r.ok) throw new Error(r.status);
+    const d = await r.json(); if (d.type === 'disambiguation' || !d.extract || !/poe|vers|rhym|rima|stanza|estrof|sonnet|sonet/i.test(d.extract)) continue;
+    return { text: d.extract, title: d.title, rev: /^\d+$/.test(d.revision) ? d.revision : '', when: Date.parse(d.timestamp) || 0 }; }
+  return null;
+}
+function aboutForm(f) {
+  const L = lang, k = L + f.id, open = aboutOpen === k, d = background.get(k), site = `https://${L}.wikipedia.org`, page = w => `${site}/wiki/${encodeURIComponent(w.replace(/ /g, '_'))}`, out = (href, s) => el('a', { href, target: '_blank', rel: 'noopener', textContent: s });
+  const b = el('button', { className: 'chip', textContent: t('About {0}', f.said), aria: { expanded: String(open) }, onclick: async () => { aboutOpen = open ? '' : k; if (!open && !background.get(k)?.text) { background.set(k, { wait: true }); drawForms(); background.set(k, await readAbout(f, L).catch(() => null) || { none: true }); } drawForms(); } }); const key = el('span', { className: 'key', tx: 'From Wikipedia. Only the name of the form is sent.' }); if (!open || !d) return [b, key];
+  if (d.wait) return [b, key, el('p', { className: 'key', tx: 'Asking Wikipedia' })];
+  if (d.none) return [b, key, el('p', {}, t('Wikipedia did not answer here.') + ' ', out(page(f.wiki[0]), t('Read “{0}” on Wikipedia', f.wiki[0])))];
+  return [b, key, el('figure', { className: 'wiki' }, el('blockquote', { cite: page(d.title), textContent: d.text }), el('figcaption', {}, t('Opening of') + ' ', out(d.rev ? `${site}/w/index.php?title=${encodeURIComponent(d.title.replace(/ /g, '_'))}&oldid=${d.rev}` : page(d.title), `“${d.title}”`), `, ${t('by Wikipedia contributors')}${d.when ? ', ' + t('version of {0}', new Date(d.when).toLocaleDateString(L, { day: 'numeric', month: 'long', year: 'numeric' })) : ''}, `, out('https://creativecommons.org/licenses/by-sa/4.0/' + (L === 'es' ? 'deed.es' : ''), 'CC BY-SA 4.0'), '.'))];
+}
+/** One friendly line, no surer than the evidence. */
+function cheer(r, S) { const x = forms.tone(r, S), w = r.f.said; return x.is === 'done' ? t('You have written {0}!', w) : x.is === 'nearly' ? t('You seem to be writing {0}!', w) + ' ' + t(['One more line to go.', 'Two more lines to go.', 'Three more lines to go.'][x.left - 1]) : x.is === 'near' ? t(['One more line and this could be {0}!', 'Two more lines and this could be {0}!', 'Three more lines and this could be {0}!'][x.left - 1], w) : x.is === 'seems' ? t('You seem to be writing {0}!', w) : x.is === 'other' ? t('It could also become {0}.', w) : t('This could be the start of {0}.', w); }
 let formOpen = null, formWas = '', shown = [];   // shown: the syllable counts in the margin
 const cap = s => s[0].toUpperCase() + s.slice(1), quoted = w => lang === 'es' ? `«${w}»` : `“${w}”`;
 const lengthOf = w => w.feet ? metreName(w.meter, w.feet) : w.syl ? t(w.syl.length > 1 ? '{0} syllables' : w.syl[0] === 1 ? '{0} syllable' : '{0} syllables', w.syl.join(t(' or '))) : '';
@@ -139,15 +156,16 @@ function drawForms() {
     const N = m.lines.length, over = pick.lines && N > pick.lines, r = N ? forms.against(pick, m, over ? pick.lines : N) : null;
     out.push(el('div', { className: 'row' }, el('h2', { textContent: cap(pick.name) }), button, el('button', { className: 'chip quiet', tx: 'Stop following', onclick: () => follow('') })), el('p', { textContent: pick.about }), el('p', { className: 'key', textContent: cap(shapeOf(pick, r?.variant)) + '.' }));
     if (r) { const last = r.off.filter(o => o.line === N - 1).length && !(r.whole && pick.lines); r.open = !!last; const miss = r.off.filter(o => !(last && o.line === N - 1)); if (pick.lines) out.push(track(r, pick, N));
-      if (over) out.push(el('p', { textContent: t('This form ends at line {0}. You have {1} lines.', pick.lines, N) })); else if (r.whole && pick.lines && !miss.length) out.push(el('p', { tx: 'Every line fits the form.' })); else { const x = nextOf(r, m); if (x) out.push(el('p', { textContent: x })); }
+      if (over) out.push(el('p', { textContent: t('This form ends at line {0}. You have {1} lines.', pick.lines, N) })); else if (r.whole && pick.lines && !miss.length) out.push(el('p', { className: 'cheer', textContent: t('You have written {0}!', pick.said) })); else { const x = nextOf(r, m); if (x) out.push(el('p', { textContent: x })); }
       if (miss.length) out.push(el('ul', { className: 'miss' }, ...miss.slice(0, 5).map(o => el('li', { textContent: missOf(o, r, m) })), ...(miss.length > 5 ? [el('li', { textContent: t('And {0} more.', miss.length - 5) })] : []))); }
     else out.push(el('p', { textContent: nextOf({ f: pick, variant: 0 }, m) }));
+    const [more, key, ...rest] = aboutForm(pick); out.push(el('div', { className: 'row' }, more, key), ...rest);
   } else if (S.length) {
-    const r = S.find(x => x.id === formOpen) || S[0], done = r.whole && r.f.lines;
-    out.push(el('div', { className: 'row' }, el('span', { className: 'key', tx: done ? 'This reads as' : 'This could become' }), ...S.map(x => el('button', { className: 'chip', textContent: x.f.name, aria: { pressed: String(x === r) }, onclick: () => { formOpen = x.id; drawForms(); } })), button), el('p', { textContent: `${r.f.about} ${cap(shapeOf(r.f, r.variant))}.` }));
-    if (r.f.lines) out.push(track(r, r.f, r.open ? r.n + 1 : r.n)); const x = done ? '' : nextOf(r, m); if (x) out.push(el('p', { textContent: x })); if (!done) out.push(el('div', { className: 'row' }, el('button', { className: 'chip', tx: 'Follow this form', onclick: () => follow(r.id) })));
+    const r = S.find(x => x.id === formOpen) || S[0], done = forms.tone(r, S).is === 'done';
+    out.push(el('h2', { textContent: cheer(r, S) }), el('div', { className: 'row' }, ...(S.length < 2 ? [] : S).map(x => el('button', { className: 'chip', textContent: x.f.name, aria: { pressed: String(x === r) }, onclick: () => { formOpen = x.id; drawForms(); } })), button), el('p', { textContent: `${r.f.about} ${cap(shapeOf(r.f, r.variant))}.` }));
+    if (r.f.lines) out.push(track(r, r.f, r.open ? r.n + 1 : r.n)); const x = done ? '' : nextOf(r, m); if (x) out.push(el('p', { textContent: x })); const [more, key, ...rest] = aboutForm(r.f); out.push(el('div', { className: 'row' }, ...(done ? [] : [el('button', { className: 'chip', tx: 'Follow this form', onclick: () => follow(r.id) })]), more, key), ...rest);
   } else out.push(el('div', { className: 'row' }, el('span', { className: 'key', tx: m.lines.length < 2 ? 'Forms appear here as your lines take shape.' : 'No set form so far, and none is needed.' }), button));
-  const key = out.map(n => n.outerHTML).join(''); if (key === formWas && box.childElementCount) return; formWas = key; const f = document.activeElement, had = box.contains(f) ? f.textContent : null; box.replaceChildren(...out); if (had !== null) ([...box.querySelectorAll('button')].find(b => b.textContent === had) || box.querySelector('button'))?.focus({ preventScroll: true });
+  const now = out.map(n => n.outerHTML).join(''); if (now === formWas && box.childElementCount) return; formWas = now; const f = document.activeElement, had = box.contains(f) ? f.textContent : null; box.replaceChildren(...out); if (had !== null) ([...box.querySelectorAll('button')].find(b => b.textContent === had) || box.querySelector('button'))?.focus({ preventScroll: true });
 }
 /** One mark per line of a fixed form: written, amiss, or still to come, with its rhyme letter. */
 function track(r, f, n) {
