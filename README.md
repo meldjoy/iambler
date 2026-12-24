@@ -59,6 +59,8 @@ After a change to the meter rules, `node pipeline/26_meter_set.mjs` and `27_mete
 
 `python3 pipeline/24_build_site.py` rebuilds `site/engine` and `site/data` after a change to `engine/` or the data.
 
+`site/tour.js` is the guided tour. If you add or move a part of the page, check its stop there.
+
 Poems are saved in the writer's own browser (IndexedDB). Nothing a writer types is sent anywhere. If a writer asks about a poetic form, the page loads the opening of that form's Wikipedia article (CC BY-SA 4.0) and cites it; only the form's name is sent. Autosave can be switched off, and "Your poems" can download and load a backup file.
 
 ## Feedback

@@ -7,6 +7,7 @@ import { fingerprint, lineage } from './engine/match.js';
 import * as es from './engine/spanish.js';
 import * as forms from './engine/forms.js';
 import { ES, because as inSpanish } from './i18n.js';
+import { tour } from './tour.js';
 import { voice, trace, standardise } from './engine/voice.js';
 
 const $ = id => document.getElementById(id), text = $('text'), title = $('title');
@@ -46,7 +47,7 @@ let toastT; function toast(msg, act, fn) { const x = $('toast'), b = x.lastEleme
 const status = s => $('status').textContent = t(s);
 
 /* ---------- saving ---------- */
-function touch() { dirty = true; poem.updated = Date.now(); delete poem.sample; $('hint').hidden = true; clearTimeout(timer); if (auto) { status('Saving'); timer = setTimeout(save, 400); } else { status('Changes not saved'); $('save').hidden = false; } }
+function touch() { dirty = true; poem.updated = Date.now(); delete poem.sample; $('hint').hidden = $('offer').hidden = true; clearTimeout(timer); if (auto) { status('Saving'); timer = setTimeout(save, 400); } else { status('Changes not saved'); $('save').hidden = false; } }
 /** With autosave off, only the Save button (force) writes. */
 function save(force) { clearTimeout(timer); if (!auto && force !== true) return saving; $('save').hidden = true; return saving = saving.then(doSave, doSave); }
 async function doSave() {
@@ -70,7 +71,7 @@ addEventListener('beforeunload', e => { if (dirty && !auto) e.preventDefault(); 
 document.addEventListener('visibilitychange', () => { if (document.hidden && dirty && auto) { store.emergency(poem); save(); } });
 channel?.addEventListener('message', async e => { if (e.data?.id === poem?.id && e.data.rev > poem.rev && !dirty) { const p = await store.get(poem.id); if (p && !dirty) show(store.tidy(p), true); } });
 
-function show(p, quiet) { poem = p; setLang(p.lang || 'en'); title.value = p.title; text.value = p.text; $('hint').hidden = !p.sample; analyse(); drawPath(); if (!quiet) { drawWord(); store.setting('last', p.sample ? 'sample' : p.id).catch(() => {}); } status(p.rev ? t('Saved in this browser {0}', when(p.updated, true)) : p.sample ? 'Sample' : 'Nothing to save yet'); }
+function show(p, quiet) { poem = p; setLang(p.lang || 'en'); title.value = p.title; text.value = p.text; $('hint').hidden = $('offer').hidden = !p.sample; analyse(); drawPath(); if (!quiet) { drawWord(); store.setting('last', p.sample ? 'sample' : p.id).catch(() => {}); } status(p.rev ? t('Saved in this browser {0}', when(p.updated, true)) : p.sample ? 'Sample' : 'Nothing to save yet'); }
 async function openPoem(id) { if (!await leave()) return; const p = await store.get(id); if (p) show(store.tidy(p)); $('dlg').close(); }
 
 /* ---------- reading the draft ---------- */
@@ -330,6 +331,7 @@ function feedback() {
   dialog(t('Send feedback'), el('p', { className: 'notice' }, el('b', { tx: 'Your post will be public.' }), ' ' + t('It becomes an Issue in Iambler\'s GitHub repository, where anyone can read it. Leave out your name, email, and any poem you want to keep private.')),
     el('form', { className: 'fb', noValidate: true, onsubmit: go }, kinds, el('label', {}, el('span', { tx: 'Title' }), name), el('label', {}, el('span', { tx: 'Message' }), body), el('label', { className: 'ack' }, ack, el('span', { tx: 'I understand this will be posted publicly on GitHub.' })), msg, el('div', { className: 'row' }, el('button', { type: 'submit', className: 'main', tx: 'Continue on GitHub' }), el('button', { type: 'button', tx: 'Cancel', onclick: () => $('dlg').close() })), el('p', { className: 'key', tx: 'You will finish posting on GitHub, which needs a free GitHub account.' })));
 }
+document.querySelectorAll('.tour').forEach(b => b.addEventListener('click', () => tour(t, el)));
 document.querySelectorAll('.say').forEach(b => b.addEventListener('click', feedback));
 
 /* ---------- controls ---------- */

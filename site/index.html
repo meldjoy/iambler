@@ -63,13 +63,14 @@ header select{background:none;border:1.5px solid var(--line);color:var(--ink);mi
 <main><section class="write" aria-label="Your poem">
 <input id="title" placeholder="Untitled" aria-label="Title" maxlength="200" autocomplete="off">
 <p id="hint" hidden>An unfinished draft by Percy Bysshe Shelley, who died in 1822. Type over it, or press New poem.</p>
+<p id="offer" hidden><button class="chip tour">Take the tour</button></p>
 <p class="aim"><label for="aim">I’m writing</label> <select id="aim"></select></p>
 <p id="fresh" hidden><button class="chip" id="see">See the sample poem</button></p>
 <div class="sheet" id="sheet"><div class="mirror back" id="back" aria-hidden="true"></div><textarea id="text" spellcheck="true" aria-label="Poem" placeholder="Write a few lines. See where they take you."></textarea><div class="mirror" id="front"></div></div>
 <p id="sum" role="status"></p>
 <section id="forms" aria-label="Form" hidden></section>
 <div class="key"><span><u class="s"></u>strong</span><span><u></u>light</span><span><u class="q"></u>could go either way, tap to flip</span><span><u class="t"></u>leans into a meter</span><span id="tiekey" hidden><u class="j"></u>sinalefa: dos vocales, una sílaba</span></div>
-<div class="row"><button id="beats" class="chip" aria-pressed="true">Show beats</button><button id="keep" class="chip">Keep this version</button><button id="vers" class="chip">Versions</button><button class="chip quiet say">Send feedback</button></div>
+<div class="row"><button id="beats" class="chip" aria-pressed="true">Show beats</button><button id="keep" class="chip">Keep this version</button><button id="vers" class="chip">Versions</button><button class="chip quiet tour">Take the tour</button><button class="chip quiet say">Send feedback</button></div>
 <div id="word"><p class="key">Put your cursor in a word for its stress, synonyms and rhymes.</p></div>
 </section>
 <style>
@@ -92,6 +93,8 @@ dialog{border:0;border-radius:10px;padding:0;width:min(640px,calc(100vw - 24px))
 dialog>div{padding:20px 22px 24px;display:grid;gap:12px}dialog h2{font:800 28px/1.1 Alegreya,serif;margin-right:auto}dialog ul{list-style:none;margin:0;padding:0}
 dialog li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:10px 0;border-top:1.5px solid var(--line)}dialog li>div{flex:1 1 220px}dialog li strong{font:700 20px/1.2 Alegreya,serif;display:block}dialog li small{color:var(--soft);font-size:15px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .poem{font:400 20px/1.5 Alegreya,Constantia,serif}.poem p{padding-left:1.4em;text-indent:-1.4em}.poem p.gap{height:1em}
+#tour{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;background:none;border-radius:0;overflow:hidden}#tour::backdrop{background:none}#tour>.hole{position:fixed;padding:0;display:block;border-radius:8px;outline:3px solid var(--gorse);box-shadow:0 0 0 200vmax rgb(28 20 10/.6);pointer-events:none}
+#tour>.card{position:fixed;width:min(380px,calc(100vw - 24px));padding:16px 18px;background:var(--sheet);border-radius:8px;gap:8px}#tour h2{font-size:24px;outline:0;box-shadow:none}#tour .row .key{margin-right:auto}#tour .on{background:var(--gorse);border-color:var(--gorse);color:#2c2016;font-weight:800}
 #toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:var(--sheet);border-radius:8px;padding:6px 8px 6px 16px;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);z-index:9}#toast button{border-color:currentColor;min-height:36px}
 footer a{color:inherit}.link{min-height:0;border:0;padding:0;text-decoration:underline;color:inherit}
 .notice{border-left:4px solid var(--strong);padding:8px 12px;background:color-mix(in srgb,var(--line) 35%,transparent)}.fb{display:grid;gap:12px}.fb>label:not(.ack){display:grid;gap:4px;font-weight:700}.fb input:not([type]),.fb textarea{border:1.5px solid var(--line);border-radius:6px;background:var(--sheet);padding:10px 12px;width:100%;font-weight:400;resize:vertical}.fb ::placeholder{color:var(--soft);opacity:1}
