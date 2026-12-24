@@ -4,7 +4,7 @@
 import { normalise, tokenise } from './scansion.mjs';
 
 const plain = s => s.normalize('NFD').replace(/[\u0300\u0301]/g, '').normalize('NFC');   // keeps ñ and ü
-const V = 'aeiouáéíóúü', STRONG = 'aeoáéó', TILDE = 'áéíóú', isV = c => !!c && V.includes(c), PAIR = /^(?:[pbtdcgf]r|[pbcgf]l|ch|ll|rr)$/;
+const V = 'aeiouáéíóúüï', STRONG = 'aeoáéó', TILDE = 'áéíóú', isV = c => !!c && V.includes(c), PAIR = /^(?:[pbtdcgf]r|[pbcgf]l|ch|ll|rr)$/;
 
 /** Splits a word: [{a, b, text, x}] with x the middle of the vowel, plus the stressed syllable. */
 const splitCache = new Map();
@@ -17,7 +17,8 @@ export function split(word) {
   while (i < n) {
     if (!v[i]) { i++; continue; }
     let j = i + 1; const strong = k => STRONG.includes(w[k]) || 'íú'.includes(w[k]); let has = strong(i);
-    while (j < n && v[j]) { const s = strong(j); if (has && s) break; if (s && 'íú'.includes(w[j]) && has) break; if (has && j + 1 < n && v[j + 1] && strong(j + 1) && !strong(j) && w[j] !== 'ü') break; has ||= s; j++; if ('íú'.includes(w[j - 1]) && j < n && STRONG.includes(w[j])) break; }
+    while (j < n && v[j]) { if ('ïü'.includes(w[j]) || w[j - 1] === 'ï' || (w[j - 1] === 'ü' && w[j - 2] !== 'g')) break;   // süave, glorïoso, ruïdo: the poet's own mark for a split
+      const s = strong(j); if (has && s) break; if (s && 'íú'.includes(w[j]) && has) break; if (has && j + 1 < n && v[j + 1] && strong(j + 1) && !strong(j) && w[j] !== 'ü') break; has ||= s; j++; if ('íú'.includes(w[j - 1]) && j < n && STRONG.includes(w[j])) break; }
     nuc.push([i, j]); i = j;
   }
   if (!nuc.length) { const r = { syl: [{ a: 0, b: n, text: w, x: .5, core: '' }], stress: 0, marked: false }; splitCache.set(word, r); return r; }
@@ -31,8 +32,21 @@ export function split(word) {
 }
 export const kind = w => { const { syl, stress } = split(w), k = syl.length - 1 - stress; return syl.length === 1 ? 'monosílaba' : ['aguda', 'llana', 'esdrújula'][k] || 'sobresdrújula'; };
 
-const LIGHT = new Set('el la los las lo al del de a ante bajo con contra desde en entre hacia hasta para por sin so tras y e o u ni que si mas pero sino aunque pues porque como cuando donde cual cuales cuanto cuan cuyo cuya cuyos cuyas quien quienes me te se nos os le les mi mis tu tus su sus nuestro nuestra nuestros nuestras vuestro vuestra vuestros vuestras don doña fray san'.split(' '));
-const EITHER = new Set('un una unos unas tan esta este esto estos estas ese esa esos esas aquel aquella muy ya según'.split(' '));
+const LIGHT = new Set('el la los las lo al del de a ante bajo con contra desde en entre hacia hasta para por sin so sobre tras y e o u ni que si mas pero sino aunque pues porque como cuando donde adonde do cual cuales cuanto cuanta cuantos cuantas cuan cuyo cuya cuyos cuyas quien quienes me te se nos os le les mi mis tu tus su sus nuestro nuestra nuestros nuestras vuestro vuestra vuestros vuestras don doña fray san tan aun mientras'.split(' '));
+// strong by the usual rule, though a reader may well pass over them
+const EITHER = new Set('un una unos unas esta este esto estos estas ese esa eso esos esas aquel aquella aquello aquellos aquellas muy ya según oh'.split(' '));
+const STRETCH = /^(?:suaves?|suavidad|cruel(?:es)?|crueldad|ruidos?|ruinas?|viajes?|viajeros?|juicios?|orientes?|glorios[oa]s?|precios[oa]s?|piados[oa]s?|vicios[oa]s?|ansios[oa]s?|confianzas?|violentos?|violencia)$/;   // words poets have long given an extra syllable
+const OURS = /^(?:nuestr|vuestr)[oa]s?$/, NOUN = /^(?:sobre|sino|bajo|contra|don)$/;
+// -mente adverbs carry two beats, solo-men-te; these only look like them
+const adverb = (w, n) => n > 3 && /.mente$/.test(w) && !/^(?:vehe|incle|ali|sobreali|ator|escar|experi|condi|comple|suple|imple|incre|regla|parla|sedi|docu|argu|funda|jura|orna|instru|pavi|cumpli|movi|ador|aco|recla|decre|desti|decla|excre)mente$/.test(w);
+/** Words that change with their place in the line: 1 strong, 0 light, null as usual. */
+function placed(T, k) {
+  const w = T[k].w, p = T[k - 1]?.w, q = T[k + 1]; if (!q) return 1;   // the last word always lands
+  if (w === 'mientras' && q.brk && p) return T[k].brk ? 1 : null;       // Mientras, ... stands alone; mientras duerme joins on
+  if (OURS.test(w) && p && !T[k].brk && !LIGHT.has(p) && (q.brk || LIGHT.has(q.w))) return 1;   // la voz vuestra, but vuestra voz
+  if (NOUN.test(w) && /^(?:un|el|mi|tu|su|ese|este|del|al)$/.test(p || '') && !T[k].brk) return 1;   // el sobre, su sino, este don
+  return null;
+}
 
 /** The same face as the English Lexicon, but every answer comes from the spelling. */
 export class Lexicon {
@@ -40,8 +54,10 @@ export class Lexicon {
   learn(w, s) { this.user.set(normalise(w), s); }
   has() { return true; }
   patterns(w) { const u = this.user.get(w); if (u) return [{ s: u, cost: 0 }]; const { syl, stress } = split(w); return [{ s: syl.map((_, i) => i === stress && !LIGHT.has(w) ? '1' : '0').join(''), cost: 0 }]; }
-  /** 0 light, 1 strong, 2 either way */
-  beats(w) { const u = this.user.get(w), n = split(w).syl.length; if (u && u.length === n) return [...u].map(Number); const b = [...this.patterns(w)[0].s].map(Number); if (EITHER.has(w)) b[split(w).stress] = 2; if (/.mente$/.test(w) && n > 3 && w !== 'vehemente') { const k = split(w.slice(0, -5)); b[k.stress] = 2; } return b; }
+  /** 0 light, 1 strong */
+  beats(w) { const u = this.user.get(w), n = split(w).syl.length; if (u && u.length === n) return [...u].map(Number); const b = [...this.patterns(w)[0].s].map(Number); if (adverb(w, n)) b[split(w.slice(0, -5)).stress] = 1; return b; }
+  /** True where a reader could fairly go the other way. */
+  open(w, i) { const { syl, stress } = split(w); return !this.user.has(w) && (EITHER.has(w) ? i === stress : adverb(w, syl.length) && i === split(w.slice(0, -5)).stress); }
 }
 
 const opens = w => /^h?[aeiouáéíóúü]/.test(w) && !/^h?(?:ie|ue|ia|io|ua|uo)/.test(w) || w === 'y', closes = w => /[aeiouáéíóúü]$/.test(w) || /(?:^|[aeiouáéíóú])y$/.test(w);
@@ -53,19 +69,19 @@ const opens = w => /^h?[aeiouáéíóúü]/.test(w) && !/^h?(?:ie|ue|ia|io|ua|uo
 export function scanLine(line, lex, want = 0) { return read(tokenise(line), lex, want); }
 function read(T, lex, want) {
   if (!T.length) return null; const U = [];
-  T.forEach((t, ti) => { const { syl } = split(t.w), b = lex.beats(t.w); syl.forEach((s, i) => U.push({ ti, i, n: syl.length, x: s.x, core: s.core, on: b[i], tie: false, brk: i === 0 && t.brk })); });
+  T.forEach((t, ti) => { const { syl, stress } = split(t.w), b = lex.beats(t.w), at = lex.user.has(t.w) ? null : placed(T, ti); if (at !== null) b[stress] = at; syl.forEach((s, i) => U.push({ ti, i, n: syl.length, open: at === null && lex.open(t.w, i), x: s.x, core: s.core, on: b[i], tie: false, brk: i === 0 && t.brk })); });
   // places where the count can move: +1 or -1 at a cost
   const moves = [];
   for (let k = 0; k < U.length - 1; k++) { const a = U[k], b = U[k + 1];
     if (a.ti !== b.ti) { const x = T[a.ti].w, y = T[b.ti].w; if (closes(x) && opens(y)) { const strong = b.on === 1; b.tie = true; moves.push({ k: k + 1, d: 1, c: (strong ? .5 : 1) - (b.brk ? .3 : 0) + (a.on !== 1 && x.length === 1 ? .15 : 0) }); } }
     else if (/[aeoáéóíú]$/.test(a.core) && /^[aeoáéóíú]/.test(b.core) && !/[^\p{L}]/u.test(T[a.ti].w) && isV(split(T[a.ti].w).syl[b.i].text.replace(/^h/, '')[0])) moves.push({ k: k + 1, d: -1, c: (/[íú]/.test(a.core + b.core) ? 1.5 : .9) });
   }
-  for (let k = 0; k < U.length; k++) if (/^[iuü][aeoáéó]|^[iu][iuíú]/.test(U[k].core)) moves.push({ k, d: 1, c: 1.3 + (U[k].on ? 0 : .4), split: true });
-  const count = () => { let c = 0, last = -1; for (const s of U) { if (!s.tie) c += 1 + (s.wide ? 1 : 0); if (s.on || last < 0) s.on && (last = c); } const end = T.at(-1).w, e = split(end), k = lex.beats(end).findLastIndex(x => x === 1); return last < 0 || k < 0 ? (e.syl.length ? c : 0) : last + 1; };
+  for (let k = 0; k < U.length; k++) if (/^[iuü][aeoáéó]|^[iu][iuíú]/.test(U[k].core)) moves.push({ k, d: 1, c: (STRETCH.test(T[U[k].ti].w) ? .8 : 1.3) + (U[k].on ? 0 : .4), split: true });
+  const count = () => { let c = 0, last = -1; for (const s of U) { if (!s.tie) c += 1 + (s.wide ? 1 : 0); if (s.on || last < 0) s.on && (last = c); } const end = T.at(-1).w, e = split(end), k = lex.user.has(end) ? lex.beats(end).findLastIndex(x => x === 1) : e.stress; return last < 0 || k < 0 ? (e.syl.length ? c : 0) : last + 1; };
   let c = count(), cost = 0; const own = c;
   if (want && c !== want) { const d = Math.sign(want - c), M = moves.filter(m => m.d === d).sort((a, b) => a.c - b.c); for (const m of M) { if (c === want) break; const u = U[m.k], was = [u.tie, u.wide]; if (m.split) u.wide = true; else u.tie = m.d < 0; const now = count(); if (now === c) { [u.tie, u.wide] = was; continue; } c = now; cost += m.c; } if (c !== want) return want === 14 ? halves(T, lex) || read(T, lex, 0) : read(T, lex, 0); }
   const at = []; let p = 0; for (const s of U) { if (!s.tie) p += 1 + (s.wide ? 1 : 0); s.p = p; if (s.on === 1 && at.at(-1) !== p) at.push(p); }
-  return { tokens: T, syl: U, count: c, own, cost, at, beats: U.map(s => s.on === 1 ? 's' : 'w').join(''), shaky: U.map(s => s.on === 2) };
+  return { tokens: T, syl: U, count: c, own, cost, at, beats: U.map(s => s.on === 1 ? 's' : 'w').join(''), shaky: U.map(s => s.open) };
 }
 /** An alexandrine: two halves of seven, each with an ending of its own. */
 function halves(T, lex) {
