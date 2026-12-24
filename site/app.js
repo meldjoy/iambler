@@ -135,7 +135,7 @@ function aboutForm(f) {
   return [b, key, el('figure', { className: 'wiki' }, el('blockquote', { cite: page(d.title), textContent: d.text }), el('figcaption', {}, t('Opening of') + ' ', out(d.rev ? `${site}/w/index.php?title=${encodeURIComponent(d.title.replace(/ /g, '_'))}&oldid=${d.rev}` : page(d.title), `“${d.title}”`), `, ${t('by Wikipedia contributors')}${d.when ? ', ' + t('version of {0}', new Date(d.when).toLocaleDateString(L, { day: 'numeric', month: 'long', year: 'numeric' })) : ''}, `, out('https://creativecommons.org/licenses/by-sa/4.0/' + (L === 'es' ? 'deed.es' : ''), 'CC BY-SA 4.0'), '.'))];
 }
 /** One friendly line, no surer than the evidence. */
-function cheer(r, S) { const x = forms.tone(r, S), w = r.f.said; return x.is === 'done' ? t('You have written {0}!', w) : x.is === 'nearly' ? t('You seem to be writing {0}!', w) + ' ' + t(['One more line to go.', 'Two more lines to go.', 'Three more lines to go.'][x.left - 1]) : x.is === 'near' ? t(['One more line and this could be {0}!', 'Two more lines and this could be {0}!', 'Three more lines and this could be {0}!'][x.left - 1], w) : x.is === 'seems' ? t('You seem to be writing {0}!', w) : x.is === 'other' ? t('It could also become {0}.', w) : t('This could be the start of {0}.', w); }
+const cheer = (r, S) => forms.say(lang, r.f, forms.tone(r, S));
 let formOpen = null, formWas = '', shown = [];   // shown: the syllable counts in the margin
 const cap = s => s[0].toUpperCase() + s.slice(1), quoted = w => lang === 'es' ? `«${w}»` : `“${w}”`;
 const lengthOf = w => w.feet ? metreName(w.meter, w.feet) : w.syl ? t(w.syl.length > 1 ? '{0} syllables' : w.syl[0] === 1 ? '{0} syllable' : '{0} syllables', w.syl.join(t(' or '))) : '';
@@ -156,7 +156,7 @@ function drawForms() {
     const N = m.lines.length, over = pick.lines && N > pick.lines, r = N ? forms.against(pick, m, over ? pick.lines : N) : null;
     out.push(el('div', { className: 'row' }, el('h2', { textContent: cap(pick.name) }), button, el('button', { className: 'chip quiet', tx: 'Stop following', onclick: () => follow('') })), el('p', { textContent: pick.about }), el('p', { className: 'key', textContent: cap(shapeOf(pick, r?.variant)) + '.' }));
     if (r) { const last = r.off.filter(o => o.line === N - 1).length && !(r.whole && pick.lines); r.open = !!last; const miss = r.off.filter(o => !(last && o.line === N - 1)); if (pick.lines) out.push(track(r, pick, N));
-      if (over) out.push(el('p', { textContent: t('This form ends at line {0}. You have {1} lines.', pick.lines, N) })); else if (r.whole && pick.lines && !miss.length) out.push(el('p', { className: 'cheer', textContent: t('You have written {0}!', pick.said) })); else { const x = nextOf(r, m); if (x) out.push(el('p', { textContent: x })); }
+      if (over) out.push(el('p', { textContent: t('This form ends at line {0}. You have {1} lines.', pick.lines, N) })); else if (r.whole && pick.lines && !miss.length) out.push(el('p', { className: 'cheer', textContent: forms.say(lang, pick, { is: 'done' }) })); else { const x = nextOf(r, m); if (x) out.push(el('p', { textContent: x })); }
       if (miss.length) out.push(el('ul', { className: 'miss' }, ...miss.slice(0, 5).map(o => el('li', { textContent: missOf(o, r, m) })), ...(miss.length > 5 ? [el('li', { textContent: t('And {0} more.', miss.length - 5) })] : []))); }
     else out.push(el('p', { textContent: nextOf({ f: pick, variant: 0 }, m) }));
     const [more, key, ...rest] = aboutForm(pick); out.push(el('div', { className: 'row' }, more, key), ...rest);
