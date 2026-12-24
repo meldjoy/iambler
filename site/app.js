@@ -22,11 +22,16 @@ That finds no object worth its constancy?
 
 Thou chosen sister of the Spirit,
 That gazes on thee till in thee it pities ...`;
-const RIMA = `¿Qué es poesía?, dices mientras clavas
-en mi pupila tu pupila azul;
-¿qué es poesía? ¿Y tú me lo preguntas?
-Poesía... eres tú.`;
-const samples = { en: { title: 'To the Moon', text: SAMPLE, word: 'gazing' }, es: { title: 'Rima XXI', text: RIMA, word: 'pupila' } };
+const ROMANCE = `¿Cuándo, númenes divinos,
+dulcísimos cisnes, cuándo
+merecieron mis descuidos
+ocupar vuestros cuidados?
+
+¿De dónde a mí tanto elogio?
+¿De dónde a mí encomio tanto?
+¿Tanto pudo la distancia
+añadir a mi retrato?`;
+const samples = { en: { title: 'To the Moon', text: SAMPLE, word: 'gazing' }, es: { title: 'Númenes divinos', text: ROMANCE, word: 'distancia' } };
 
 let poem, dirty = false, timer = 0, lex = null, rhyme = null, groups = null, freq = null, stats = null, index = null, poets = null, stress = {}, showBeats = true, auto = true, saving = Promise.resolve();
 const packs = {}, own = { en: {}, es: {} }, stressKey = () => lang === 'es' ? 'stress-es' : 'stress';

@@ -3,7 +3,7 @@
 export const ES = {
   'Opening your poems': 'Abriendo tus poemas', 'Autosave': 'Autoguardado', 'Save': 'Guardar', 'Your poems': 'Tus poemas', 'New poem': 'Poema nuevo', 'Your poem': 'Tu poema', 'Untitled': 'Sin título', 'Title': 'Título', 'Poem': 'Poema', 'Language': 'Idioma',
   'Write a few lines. See where they take you.': 'Escribe unos versos y mira adónde te llevan.',
-  'An unfinished draft by Percy Bysshe Shelley, who died in 1822. Type over it, or press New poem.': 'Rima XXI, de Gustavo Adolfo Bécquer (1836-1870). Escribe encima o pulsa «Poema nuevo».',
+  'An unfinished draft by Percy Bysshe Shelley, who died in 1822. Type over it, or press New poem.': 'Comienzo de un romance que sor Juana Inés de la Cruz dejó sin acabar al morir, en 1695. Escribe encima o pulsa «Poema nuevo».',
   'strong': 'tónica', 'light': 'átona', 'could go either way, tap to flip': 'puede ser tónica o átona; toca para cambiarla', 'leans into a meter': 'endecasílabo dentro del verso libre',
   'Show beats': 'Mostrar acentos', 'Keep this version': 'Conservar esta versión', 'Versions': 'Versiones', 'Put your cursor in a word for its stress, synonyms and rhymes.': 'Pon el cursor en una palabra para ver sus sílabas, sinónimos y rimas.',
   'See where your lines take you': 'Mira adónde te llevan tus versos', 'Iambler reads how your lines move, then walks you back through time to poets who moved the same way.': 'Iambler lee cómo se mueven tus versos y te lleva atrás en el tiempo, hasta poetas que se movían igual.',
