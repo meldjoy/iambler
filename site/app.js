@@ -22,16 +22,15 @@ That finds no object worth its constancy?
 
 Thou chosen sister of the Spirit,
 That gazes on thee till in thee it pities ...`;
-const ROMANCE = `¿Cuándo, númenes divinos,
-dulcísimos cisnes, cuándo
-merecieron mis descuidos
-ocupar vuestros cuidados?
-
-¿De dónde a mí tanto elogio?
-¿De dónde a mí encomio tanto?
-¿Tanto pudo la distancia
-añadir a mi retrato?`;
-const samples = { en: { title: 'To the Moon', text: SAMPLE, word: 'gazing' }, es: { title: 'Númenes divinos', text: ROMANCE, word: 'distancia' } };
+const OCTAVA = `¿Por qué volvéis a la memoria mía,
+tristes recuerdos del placer perdido,
+a aumentar la ansiedad y la agonía
+de este desierto corazón herido?
+¡Ay!, que de aquellas horas de alegría
+le quedó al corazón sólo un gemido,
+y el llanto que al dolor los ojos niegan
+lágrimas son de hiel que el alma anegan.`;
+const samples = { en: { title: 'To the Moon', text: SAMPLE, word: 'gazing' }, es: { title: 'A Teresa', text: OCTAVA, word: 'gemido' } };
 
 let poem, dirty = false, timer = 0, lex = null, rhyme = null, groups = null, freq = null, stats = null, index = null, poets = null, stress = {}, showBeats = true, auto = true, saving = Promise.resolve();
 const packs = {}, own = { en: {}, es: {} }, stressKey = () => lang === 'es' ? 'stress-es' : 'stress';

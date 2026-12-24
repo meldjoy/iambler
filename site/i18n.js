@@ -3,7 +3,7 @@
 export const ES = {
   'Opening your poems': 'Abriendo tus poemas', 'Autosave': 'Autoguardado', 'Save': 'Guardar', 'Your poems': 'Tus poemas', 'New poem': 'Poema nuevo', 'Your poem': 'Tu poema', 'Untitled': 'Sin título', 'Title': 'Título', 'Poem': 'Poema', 'Language': 'Idioma',
   'Write a few lines. See where they take you.': 'Escribe unos versos y mira adónde te llevan.',
-  'An unfinished draft by Percy Bysshe Shelley, who died in 1822. Type over it, or press New poem.': 'Comienzo de un romance que sor Juana Inés de la Cruz dejó sin acabar al morir, en 1695. Escribe encima o pulsa «Poema nuevo».',
+  'An unfinished draft by Percy Bysshe Shelley, who died in 1822. Type over it, or press New poem.': 'De «El diablo mundo», el gran poema que José de Espronceda dejó sin acabar al morir, en 1842. Escribe encima o pulsa «Poema nuevo».',
   'strong': 'tónica', 'light': 'átona', 'could go either way, tap to flip': 'puede ser tónica o átona; toca para cambiarla', 'leans into a meter': 'endecasílabo dentro del verso libre',
   'Show beats': 'Mostrar acentos', 'Keep this version': 'Conservar esta versión', 'Versions': 'Versiones', 'Put your cursor in a word for its stress, synonyms and rhymes.': 'Pon el cursor en una palabra para ver sus sílabas, sinónimos y rimas.',
   'See where your lines take you': 'Mira adónde te llevan tus versos', 'Iambler reads how your lines move, then walks you back through time to poets who moved the same way.': 'Iambler lee cómo se mueven tus versos y te lleva atrás en el tiempo, hasta poetas que se movían igual.',
@@ -31,4 +31,4 @@ export const ES = {
 };
 const TOPIC = { love: 'el amor', death: 'la muerte', nature: 'la naturaleza', sea: 'el mar', war: 'la guerra', faith: 'la fe', time: 'el tiempo', night: 'la noche', seasons: 'las estaciones', home: 'el hogar', politics: 'el poder', work: 'el trabajo', city: 'la ciudad', comic: 'la burla' };
 /** Reasons made by the matcher, put into Spanish. */
-export const because = s => s.startsWith('poems about ') ? 'poemas sobre ' + s.slice(12).split(' and ').map(x => TOPIC[x] || x).join(' y ') : s.startsWith('rhymes ') ? 'rima ' + s.slice(7) : s === 'unrhymed' ? 'versos sin rima' : s === 'no fixed meter' ? 'medida libre' : s;
+export const because = s => s.startsWith('poems about ') ? 'poemas sobre ' + s.slice(12).split(' and ').map(x => TOPIC[x] || x).join(' y ') : s.startsWith('rhymes ') ? 'rima ' + s.slice(7) : s === 'unrhymed' ? 'versos sin rima' : s === 'no fixed meter' ? 'medida libre' : s === 'regular' ? 'versos de medida fija' : s === 'mixta' ? 'endecasílabos y heptasílabos' : s;
