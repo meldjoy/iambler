@@ -86,7 +86,7 @@ function analyse() {
   const lines = text.value.split('\n'), front = $('front'), back = $('back'); front.textContent = back.textContent = '';
   const real = lines.filter(l => words(l).length), whole = lex && real.length ? (lang === 'es' ? es.scanPoem(real, lex) : scanPoem(real, lex)) : null; let k = 0;
   const letters = []; if (lang === 'es') { if (whole) { const ix = lines.map((l, i) => words(l).length ? i : -1).filter(i => i >= 0), R = es.scheme(ix.map(i => words(lines[i]).at(-1).w)), big = whole.keep[0] > 8 || (!whole.keep.length && whole.lines.some(r => r.count > 8)); ix.forEach((i, j) => letters[i] = big && R.s[j] !== 'x' ? R.s[j].toUpperCase() : R.s[j]); letters.by = R.by; } } else if (rhyme) { let from = 0; const flush = to => { const ix = []; for (let i = from; i < to; i++) if (words(lines[i]).length) ix.push(i); if (ix.length > 1) { const s = scheme(ix.map(i => words(lines[i]).at(-1).w), rhyme, .8, true); ix.forEach((i, j) => letters[i] = s[j]); } from = to + 1; }; lines.forEach((l, i) => { if (!l.trim()) flush(i); }); flush(lines.length); }
-  let tr = 0, penta = 0; const beatsOf = [];
+  let tr = 0, penta = 0; const beatsOf = []; shown = [];
   lines.forEach((l, li) => {
     const f = el('div'), b = el('div'), W = words(l); let at = 0, r = null, t0 = null;
     if (whole && W.length && lang === 'es') { r = whole.lines[k++]; if (whole.metre === 'free' && es.eleven(r)) { t0 = { from: 0, to: W.length - 1 }; tr++; } } else if (whole && W.length) { r = whole.metre === 'free' ? scanLine(l, lex, { limit: 2 }).readings[0] : whole.lines[k]; k++; if (!r?.syl) r = null; if (whole.metre === 'free') { t0 = traceOf(l); if (t0) { tr++; if (t0.metre === 'iambic' && t0.feet >= 5) penta++; } } }
@@ -98,6 +98,7 @@ function analyse() {
     });
     f.append(l.slice(at) || (W.length ? '' : '\u200b')); b.append(l.slice(at) || (W.length ? '' : '\u200b'));
     if (r) f.append(el('span', { className: 'gut', title: letters[li] && letters[li] !== 'x' ? t('{0} syllables, rhyme {1}', r.count ?? r.syl.length, letters[li]) : t('{0} syllables', r.count ?? r.syl.length) }, String(r.count ?? r.syl.length), el('b', { textContent: letters[li] && letters[li] !== 'x' ? letters[li] : '' })));
+    if (W.length) shown.push(r ? r.count ?? r.syl.length : 0);
     if (r) beatsOf.push(lang === 'es' ? Array.from({ length: r.count }, (_, i) => r.at.includes(i + 1) ? 's' : 'w').join('') : r.beats);
     front.append(f); back.append(b);
   });
@@ -118,7 +119,7 @@ function learn(w, s) { if (s) { stress[w] = s; lex.learn(w, s); } else { delete 
 function flip(w, n, j, on) { if (n === 1) return learn(w, on ? '0' : '1'); const to = on ? (j + 1) % n : j; learn(w, Array.from({ length: n }, (_, i) => i === to ? '1' : '0').join('')); }
 
 /* ---------- forms the draft could become, or the one the writer picked ---------- */
-let formOpen = null, formWas = '';
+let formOpen = null, formWas = '', shown = [];   // shown: the syllable counts in the margin
 const cap = s => s[0].toUpperCase() + s.slice(1), quoted = w => lang === 'es' ? `«${w}»` : `“${w}”`;
 const lengthOf = w => w.feet ? metreName(w.meter, w.feet) : w.syl ? t(w.syl.length > 1 ? '{0} syllables' : w.syl[0] === 1 ? '{0} syllable' : '{0} syllables', w.syl.join(t(' or '))) : '';
 function shapeOf(f, v = 0) { // "iambic pentameter, 14 lines, rhymed abab cdcd efef gg"
@@ -130,7 +131,7 @@ function nextOf(r, m) {
   const what = x.again !== undefined ? t('repeat line {0}, {1}', x.again + 1, quoted(m.lines[x.again].trim())) : x.end !== undefined ? t('end on the word {0}', quoted(m.ends[x.end])) : x.with !== undefined ? t('rhyme with line {0}, {1}', x.with + 1, quoted(m.ends[x.with])) : x.fresh ? t('start a new rhyme') : '';
   return `${start}: ${[len, what].filter(Boolean).join(', ')}.`;
 }
-const missOf = (o, r, m) => { const n = o.line + 1, w = forms.wants(r.f, o.line); const c = o.kind === 'length' ? m.count(o.line) : 0, want = w.feet * (w.meter === 'iambic' ? 2 : 3); return o.kind === 'length' ? w.feet && c <= want + 1 && c >= want - (w.meter === 'iambic' ? 1 : w.feet) ? t('Line {0} has the length, but its beats stray from {1}. Tap a beat if you hear it another way.', n, lengthOf(w)) : t(w.feet ? 'Line {0} has {1} syllables. {2} has about {3}.' : 'Line {0} has {1} syllables. The form asks for {2}.', n, c, w.feet ? cap(lengthOf(w)) : w.syl.join(t(' or ')), want) : o.kind === 'rhyme' ? t('Line {0}, {1}, does not rhyme with line {2}, {3}.', n, quoted(m.ends[o.line]), o.with + 1, quoted(m.ends[o.with])) : o.kind === 'again' ? t('Line {0} should repeat line {1}.', n, o.with + 1) : t('Line {0} should end on {1}.', n, quoted(m.ends[o.with])); };
+const missOf = (o, r, m) => { const n = o.line + 1, w = forms.wants(r.f, o.line); const c = o.kind === 'length' ? shown[o.line] || m.count(o.line) : 0, want = w.feet * (w.meter === 'iambic' ? 2 : 3); return o.kind === 'length' ? w.feet && c <= want + 1 && c >= want - (w.meter === 'iambic' ? 1 : w.feet) ? t('Line {0} has the length, but its beats stray from {1}. Tap a beat if you hear it another way.', n, lengthOf(w)) : t(w.feet ? 'Line {0} has {1} syllables. {2} has about {3}.' : 'Line {0} has {1} syllables. The form asks for {2}.', n, c, w.feet ? cap(lengthOf(w)) : w.syl.join(t(' or ')), want) : o.kind === 'rhyme' ? t('Line {0}, {1}, does not rhyme with line {2}, {3}.', n, quoted(m.ends[o.line]), o.with + 1, quoted(m.ends[o.with])) : o.kind === 'again' ? t('Line {0} should repeat line {1}.', n, o.with + 1) : t('Line {0} should end on {1}.', n, quoted(m.ends[o.with])); };
 function drawForms() {
   const box = $('forms'); if (!box) return; if (!lex || lang === 'en' && !rhyme) { box.hidden = true; return; } box.hidden = false;
   const m = forms.measure(text.value.split('\n').slice(0, 160).join('\n'), lang, lex, rhyme), pick = poem.form && forms.formById(lang, poem.form), S = pick ? [] : forms.suggest(m), out = [], button = el('button', { className: 'chip quiet', tx: pick ? 'Change form' : 'Choose a form', onclick: chooseForm });
