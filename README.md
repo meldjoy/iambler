@@ -59,3 +59,7 @@ After a change to the meter rules, `node pipeline/26_meter_set.mjs` and `27_mete
 `python3 pipeline/24_build_site.py` rebuilds `site/engine` and `site/data` after a change to `engine/` or the data.
 
 Poems are saved in the writer's own browser (IndexedDB). Nothing a writer types is sent anywhere. Autosave can be switched off, and "Your poems" can download and load a backup file.
+
+## Feedback
+
+"Send feedback" on the page asks for a kind, a title and a message, then opens a filled-in Issue in this repository. The page itself sends nothing. The writer finishes on GitHub, which needs an account.

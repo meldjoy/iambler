@@ -227,6 +227,20 @@ function versions() {
   dialog(t('Versions'), el('p', { className: 'key', tx: auto ? 'Iambler keeps a version every few minutes while you write.' : 'Autosave is off, so a version is kept when you save.' }), V.length ? ul : el('p', { tx: 'No versions yet.' }));
 }
 
+/* ---------- feedback: the same form as Hankbook. It opens a filled-in public Issue on GitHub; nothing is sent from here ---------- */
+const REPO = 'meldjoy/iambler', VERSION = 'preview', KINDS = [['Feature request', 'Something Iambler should do'], ['Bug', 'Something went wrong or was read wrong'], ['Praise', 'Something you like'], ['Question', 'Something you want to know'], ['Other', 'Anything else']];
+const said = { kind: '', title: '', body: '' };   // kept while the page is open, so closing the form loses nothing
+function feedback() {
+  const msg = el('p', { className: 'fbmsg' }), kinds = el('fieldset', { className: 'fbkinds' }, el('legend', { tx: 'What kind of feedback?' }), ...KINDS.map(([k, about]) => el('label', {}, el('input', { type: 'radio', name: 'kind', value: k, checked: said.kind === k, onchange: () => said.kind = k }), el('span', {}, el('b', { tx: k }), el('small', { tx: about })))));
+  const name = el('input', { maxLength: 120, value: said.title, placeholder: t('A short summary'), oninput: e => said.title = e.target.value }), body = el('textarea', { rows: 6, maxLength: 3000, value: said.body, placeholder: t('What happened, or what would you like? If a line was read wrong, include the line and how you hear it.'), oninput: e => said.body = e.target.value }), ack = el('input', { type: 'checkbox' }); msg.setAttribute('role', 'status');
+  const go = e => { e.preventDefault(); const T = said.title.trim(), B = said.body.trim(), wrong = !said.kind ? 'Choose what kind of feedback this is.' : T.length < 3 ? 'Add a short title.' : B.length < 10 ? 'Add a few words to the message.' : !ack.checked ? 'Please tick the box to confirm your post will be public.' : ''; if (wrong) { msg.textContent = t(wrong); return; }
+    const url = `https://github.com/${REPO}/issues/new?` + new URLSearchParams({ title: `[${said.kind}] ${T}`, body: `${B}\n\n---\n_From the Iambler feedback form (${lang === 'es' ? 'Spanish' : 'English'} page, version ${VERSION})._` }); if (url.length > 7800) { msg.textContent = t('That message is too long to hand over to GitHub. Please shorten it.'); return; }
+    el('a', { href: url, target: '_blank', rel: 'noopener' }).click(); $('dlg').close(); toast('GitHub opened in a new tab. Press the button there to post.', 'Clear the form', () => { said.kind = said.title = said.body = ''; }); };
+  dialog(t('Send feedback'), el('p', { className: 'notice' }, el('b', { tx: 'Your post will be public.' }), ' ' + t('It becomes an Issue in Iambler\'s GitHub repository, where anyone can read it. Leave out your name, email, and any poem you want to keep private.')),
+    el('form', { className: 'fb', noValidate: true, onsubmit: go }, kinds, el('label', {}, el('span', { tx: 'Title' }), name), el('label', {}, el('span', { tx: 'Message' }), body), el('label', { className: 'ack' }, ack, el('span', { tx: 'I understand this will be posted publicly on GitHub.' })), msg, el('div', { className: 'row' }, el('button', { type: 'submit', className: 'main', tx: 'Continue on GitHub' }), el('button', { type: 'button', tx: 'Cancel', onclick: () => $('dlg').close() })), el('p', { className: 'key', tx: 'You will finish posting on GitHub, which needs a free GitHub account.' })));
+}
+document.querySelectorAll('.say').forEach(b => b.addEventListener('click', feedback));
+
 /* ---------- controls ---------- */
 text.addEventListener('input', () => { poem.text = text.value; touch(); later(); }); title.addEventListener('input', () => { poem.title = title.value; touch(); });
 let wT; const selected = () => { clearTimeout(wT); wT = setTimeout(() => { if (document.activeElement === text) { const c = caret(); if (c?.start !== cur?.start || c?.text !== cur?.text) drawWord(); } }, 120); }; document.addEventListener('selectionchange', selected); text.addEventListener('keyup', selected); text.addEventListener('click', selected);
