@@ -61,6 +61,15 @@ After a change to the meter rules, `node pipeline/26_meter_set.mjs` and `27_mete
 
 `node pipeline/30_form_index.mjs` lists the clearest examples of each form in `forms.json`; the page uses it to show lines by poets a writer has kept. Run it again after a change to the poems, `engine/forms.mjs` or the meter rules.
 
+## Corrections to forms
+
+When the page names a form wrongly, a reader can press "Wrong form?". The correction stays in their browser until they post it as a GitHub Issue titled `[Forms]`. For a draft it holds only the shape (syllables, beats, rhymes, line breaks) unless the writer chooses to add the lines.
+
+1. Read each `[Forms]` Issue. If it is right, add the label `accepted`. Nothing without that label is used.
+2. Run `node pipeline/31_corrections.mjs`. It adds accepted corrections to `corrections/forms.jsonl` and shows which mistakes the rules still make.
+3. Change the rules in `engine/forms.mjs`, run it again, and check `29_form_eval.mjs` so a fix for one form does not harm the others.
+4. Run `30_form_index.mjs`. Corrected poems move to the right form even if the rules still disagree.
+
 `site/tour.js` is the guided tour. If you add or move a part of the page, check its stop there.
 
 Poems are saved in the writer's own browser (IndexedDB). Nothing a writer types is sent anywhere. If a writer asks about a poetic form, the page loads the opening of that form's Wikipedia article (CC BY-SA 4.0) and cites it; only the form's name is sent. Autosave can be switched off, and "Your poems" can download and load a backup file.

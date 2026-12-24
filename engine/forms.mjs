@@ -184,6 +184,25 @@ export function measure(text, lang, lex, table) {
   };
 }
 
+const FITS = [3, 4, 5, 6].map(feet => ({ meter: 'iambic', feet })).concat([2, 3, 4].map(feet => ({ meter: 'anapestic', feet })));
+/**
+ * The draft as numbers only, for a correction a writer chooses to share. No words.
+ * In English a sixth item says how well the line fits each length in FITS, 0 to 9.
+ * Per line: syllables, beats ('ws'), then three numbers that say which earlier line it rhymes with, ends on the same word as, or repeats (its own number if none).
+ */
+export function shapeOfDraft(m, beats) {
+  const first = (i, f) => { for (let j = Math.max(0, i - 40); j < i; j++) if (f(i, j)) return j; return i; };
+  return { gaps: m.gaps.filter(g => g < 60), lines: m.lines.slice(0, 60).map((_, i) => [m.count(i), beats[i] || '', first(i, (a, b) => a - b < 9 && m.rhyme(a, b, m.lang === 'es') >= .8), first(i, (a, b) => m.ends[a] === m.ends[b]), first(i, (a, b) => m.same[a] === m.same[b]), ...(m.lang === 'en' ? [FITS.map(w => Math.round(m.fit(i, w) * 9)).join('')] : [])]) };
+}
+/** Rebuilds enough of measure() from a shape to run the form rules on it. Line lengths are judged from the beats, so it is close to the live reading, not equal to it. */
+export function fromShape(s, lang) {
+  const L = s.lines, root = (i, k) => { let j = i, n = 0; while (L[j][k] !== j && n++ < 60) j = L[j][k]; return j; };
+  return { lang, gaps: s.gaps, lines: L, ends: L.map((_, i) => 'e' + root(i, 3)), same: L.map((_, i) => 'l' + root(i, 4)), count: i => L[i][0],
+    fit(i, w) { const [n, b] = L[i]; if (w.syl) return Math.max(...w.syl.map(k => n === k ? 1 : Math.abs(n - k) === 1 ? .2 : 0)); if (!w.feet) return 1; const q = FITS.findIndex(x => x.meter === w.meter && x.feet === w.feet); if (L[i][5]?.[q]) return +L[i][5][q] / 9;
+      const unit = w.meter === 'iambic' ? 2 : 3, t = beatsFor(w), strong = [...b].filter(c => c === 's').length; if (Math.abs(n - t.length) > (unit === 2 ? 2 : w.feet)) return 0;
+      if (unit === 3) return strong === w.feet ? 1 : .3; let best = 0; for (const o of [0, 1]) { let k = 0; for (let j = 0; j < t.length; j++) k += t[j] === b[j - o]; best = Math.max(best, k / t.length); } return Math.max(0, best * 1.4 - .4) * (Math.abs(strong - w.feet) <= 1 ? 1 : .4); },
+    rhyme: (i, j) => root(i, 3) === root(j, 3) ? .9 : root(i, 2) === root(j, 2) ? 1 : 0 };
+}
 /** Compares a measured draft with one form. */
 export function against(f, m, n = m.lines.length) {
   if (!n || (f.lines && n > f.lines)) return null;
