@@ -9,7 +9,15 @@ import { voice, trace, standardise } from './engine/voice.js';
 const $ = id => document.getElementById(id), text = $('text'), title = $('title');
 const el = (tag, props = {}, ...kids) => { const { data, aria, ...p } = props, e = Object.assign(document.createElement(tag), p); for (const [k, v] of Object.entries(aria || {})) e.setAttribute('aria-' + k, v); e.append(...kids.filter(k => k != null && k !== false)); return e; };
 const when = t => { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? 'today at ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric', year: d.getFullYear() === n.getFullYear() ? undefined : 'numeric' }); };
-const SAMPLE = 'My grandmother kept oranges in the garage\nbeside the paint, and both of them were winter.\nShe never said that she was tired. She said\nthe light was going.\n\nThen she would cross the room and turn it on,\nand we would stay, and no one looked outside.';
+const SAMPLE = `Art thou pale for weariness
+Of climbing heaven and gazing on the earth,
+Wandering companionless
+Among the stars that have a different birth,
+And ever changing, like a joyless eye
+That finds no object worth its constancy?
+
+Thou chosen sister of the Spirit,
+That gazes on thee till in thee it pities ...`;
 
 let poem, dirty = false, timer = 0, lex = null, rhyme = null, groups = null, freq = null, stats = null, index = null, poets = null, syn = null, stress = {}, showBeats = true, auto = true, saving = Promise.resolve();
 const blank = () => ({ id: store.newId(), title: '', text: '', created: Date.now(), updated: Date.now(), rev: 0, trail: [], at: 0, kept: [], versions: [] });
@@ -188,7 +196,7 @@ async function data() {
     const pat = new Map(); rhyme = new Map(); groups = new Map(); freq = new Map(); for (const l of W.words) { const [w, s, k, f] = l.split('|'); pat.set(w, s); if (k) { const g = W.rhymes[k]; rhyme.set(w, g); let a = groups.get(g); if (!a) groups.set(g, a = []); if (f) { a.push(w); freq.set(w, +f); } } }
     lex = new Lexicon({ patterns: pat, odds: W.odds }); for (const [w, s] of Object.entries(stress)) lex.learn(w, s); stats = W.voice; poets = P.poets;
     index = I.map(([p, t, lines, z, fam, feet, sc, sd, rs, rd, fo, to], n) => ({ n, who: poets[p], poet: poets[p][0], title: t, lines, z: z.map(x => x / 20), metre: { family: P.families[fam], feet, name: metreName(P.families[fam], feet), score: sc / 1000, steadiness: sd / 100 }, rhyme: { stanza: rs, density: rd / 100 }, form: { name: P.forms[fo] }, topics: to.map(([i, w]) => ({ topic: P.topics[i], weight: w / 1000 })) }));
-    $('load').hidden = true; $('go').disabled = false; analyse(); if (poem.sample && !poem.trail.length) { const i = poem.text.indexOf('winter'); text.setSelectionRange(i, i); drawWord(); begin(); } else drawPath(); if (document.activeElement === text) drawWord();
+    $('load').hidden = true; $('go').disabled = false; analyse(); if (poem.sample && !poem.trail.length) { const i = poem.text.indexOf('gazing'); text.setSelectionRange(i, i); drawWord(); begin(); } else drawPath(); if (document.activeElement === text) drawWord();
   } catch (e) { console.error(e); $('loadt').replaceChildren('The poems did not load. You can still write and save. ', el('button', { textContent: 'Try again', onclick: data })); $('bar').value = 0; }
 }
 (async () => {
@@ -196,5 +204,5 @@ async function data() {
   if (await store.setting('autosave').catch(() => null) === false) setAuto(false, true);
   const lost = store.rescue(); if (lost) { const now = await store.get(lost.id); if (!now || lost.updated > now.updated) { lost.rev = now?.rev || 0; await store.put(lost).catch(() => {}); } store.clearEmergency(); }
   const last = await store.setting('last').catch(() => null), all = await store.list().catch(() => []), p = all.find(x => x.id === last) || all[0];
-  show(p ? store.tidy(p) : { ...blank(), title: 'Oranges', text: SAMPLE, sample: true }); size.observe(document.body); document.fonts?.ready.then(() => { analyse(); drawTrail(); }); data();
+  show(p ? store.tidy(p) : { ...blank(), title: 'To the Moon', text: SAMPLE, sample: true }); size.observe(document.body); document.fonts?.ready.then(() => { analyse(); drawTrail(); }); data();
 })();
