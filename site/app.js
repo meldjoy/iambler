@@ -69,7 +69,7 @@ addEventListener('beforeunload', e => { if (dirty && !auto) e.preventDefault(); 
 document.addEventListener('visibilitychange', () => { if (document.hidden && dirty && auto) { store.emergency(poem); save(); } });
 channel?.addEventListener('message', async e => { if (e.data?.id === poem?.id && e.data.rev > poem.rev && !dirty) { const p = await store.get(poem.id); if (p && !dirty) show(store.tidy(p), true); } });
 
-function show(p, quiet) { poem = p; setLang(p.lang || 'en'); title.value = p.title; text.value = p.text; $('hint').hidden = !p.sample; analyse(); drawPath(); if (!quiet) { drawWord(); store.setting('last', p.id).catch(() => {}); } status(p.rev ? t('Saved in this browser {0}', when(p.updated, true)) : p.sample ? 'Sample' : 'Nothing to save yet'); }
+function show(p, quiet) { poem = p; setLang(p.lang || 'en'); title.value = p.title; text.value = p.text; $('hint').hidden = !p.sample; analyse(); drawPath(); if (!quiet) { drawWord(); store.setting('last', p.sample ? 'sample' : p.id).catch(() => {}); } status(p.rev ? t('Saved in this browser {0}', when(p.updated, true)) : p.sample ? 'Sample' : 'Nothing to save yet'); }
 async function openPoem(id) { if (!await leave()) return; const p = await store.get(id); if (p) show(store.tidy(p)); $('dlg').close(); }
 
 /* ---------- reading the draft ---------- */
@@ -252,9 +252,12 @@ function setLang(k) {
   for (const [n, s, raw] of fixed) n.data = raw.replace(s, t(s)); for (const [e, a, s] of attrs) e.setAttribute(a, t(s));
   use(packs[k]); store.setting('lang', k).catch(() => {}); queueMicrotask(data);
 }
+/** Whose sample is this text? Kept voices or a walk do not make it the writer's own poem; changing a word does. */
+const flat = x => x.trim().replace(/\s+/g, ' '), PAST = [['My grandmother kept oranges', 'no one looked outside.'], ['¿Qué es poesía?, dices', 'eres tú.'], ['¿Por qué volvéis a la memoria mía,', 'que el alma anegan.']];
+const sampleOf = x => { const f = flat(x); return Object.keys(samples).find(k => flat(samples[k].text) === f) || (f.length < 420 && PAST.some(([a, b]) => f.startsWith(a) && f.endsWith(b)) ? 'past' : null); };
 const sample = k => ({ ...blank(), lang: k, title: samples[k].title, text: samples[k].text, sample: true });
-$('lang').onchange = e => {
-  const k = e.target.value; if (poem.sample) return show(sample(k)); if (!poem.text.trim() && !poem.title.trim()) return show({ ...blank(), lang: k });
+$('lang').onchange = async e => {
+  const k = e.target.value; if (poem.sample || sampleOf(poem.text)) { if (!await leave()) { e.target.value = lang; return; } return show(sample(k)); } if (!poem.text.trim() && !poem.title.trim()) return show({ ...blank(), lang: k });
   poem.lang = k; poem.trail = []; poem.at = 0; show(poem, true); drawWord(); touch(); toast(k === 'es' ? 'This poem is now read as Spanish.' : 'This poem is now read as English.');
 };
 (async () => {
@@ -263,5 +266,6 @@ $('lang').onchange = e => {
   const lost = store.rescue(); if (lost) { const now = await store.get(lost.id); if (!now || lost.updated > now.updated) { lost.rev = now?.rev || 0; await store.put(lost).catch(() => {}); } store.clearEmergency(); }
   const last = await store.setting('last').catch(() => null), all = await store.list().catch(() => []), p = all.find(x => x.id === last) || all[0];
   const said = await store.setting('lang').catch(() => null), first = said || (/^es\b/.test(navigator.language) ? 'es' : 'en');
-  show(p ? store.tidy(p) : sample(first)); size.observe(document.body); document.fonts?.ready.then(() => { analyse(); drawTrail(); });
+  const of = p && sampleOf(p.text), mixed = of && of !== (p.lang || 'en');   // a sample once carried into the other language
+  show(p && last !== 'sample' && !mixed ? store.tidy(p) : sample(mixed ? p.lang || 'en' : first)); size.observe(document.body); document.fonts?.ready.then(() => { analyse(); drawTrail(); });
 })();
