@@ -69,80 +69,61 @@ const SAID = {
   en: { shakespearean: ["a Shakespearean sonnet", "Sonnet"], petrarchan: ["a Petrarchan sonnet", "Petrarchan sonnet"], spenseriansonnet: ["a Spenserian sonnet", "Spenserian sonnet"], sonnet: ["a sonnet with its own rhymes", "Sonnet"], villanelle: ["a villanelle", "Villanelle"], triolet: ["a triolet", "Triolet"], limerick: ["a limerick", "Limerick (poetry)"], haiku: ["a haiku", "Haiku"], tanka: ["a tanka", "Tanka", "Waka (poetry)"], cinquain: ["an American cinquain", "Cinquain"], ballad: ["ballad stanzas", "Ballad stanza"], memoriam: ["In Memoriam stanzas", "In Memoriam stanza", "Quatrain"], elegiac: ["elegiac stanzas", "Elegiac stanza", "Quatrain"], longmeter: ["long meter", "Long metre"], rubaiyat: ["rubaiyat stanzas", "Ruba'i"], royal: ["rhyme royal", "Rhyme royal"], ottava: ["ottava rima", "Ottava rima"], spenserian: ["Spenserian stanzas", "Spenserian stanza"], terza: ["terza rima", "Terza rima"], heroic: ["heroic couplets", "Heroic couplet", "Couplet"], tetracouplet: ["four-beat couplets", "Couplet"], blank: ["blank verse", "Blank verse"], sestina: ["a sestina", "Sestina"], pantoum: ["a pantoum", "Pantoum"] },
   es: { soneto: ["un soneto", "Soneto"], sonetoingles: ["un soneto inglés", "Soneto inglés", "Soneto"], sonetoalejandrino: ["un soneto alejandrino", "Alejandrino"], sonetolibre: ["un soneto de rima libre", "Soneto"], romance: ["un romance", "Romance (poesía)", "Romance (poema)", "Romancero"], romancillo: ["un romancillo", "Romancillo"], redondilla: ["redondillas", "Redondilla"], cuarteta: ["cuartetas", "Cuarteta"], copla: ["una copla", "Copla"], seguidilla: ["una seguidilla", "Seguidilla (poesía)"], decima: ["una décima", "Décima"], quintilla: ["quintillas", "Quintilla"], lira: ["una lira", "Lira (poesía)"], octava: ["una octava real", "Octava real"], cuarteto: ["cuartetos", "Cuarteto (poesía)"], serventesio: ["serventesios", "Serventesio"], tercetos: ["tercetos encadenados", "Tercetos encadenados", "Terceto encadenado", "Terceto"], pareados: ["pareados", "Pareado"], silva: ["una silva", "Silva (estrofa)"], blanco: ["endecasílabos blancos", "Verso blanco"], "haiku-es": ["un haiku", "Haiku"], "tanka-es": ["un tanka", "Tanka (poesía)", "Tanka"] },
 };
-// What Iambler says once a form is clear. One line per form, about its own shape; never a suggestion for the poem's words.
-const CHEER = {
-  en: {
-    shakespearean: "Quatrains, alternating rhymes, five steady beats. This is heading for a Shakespearean sonnet.",
-    petrarchan: "Your rhymes are folding inward, the way a Petrarchan sonnet opens.",
-    spenseriansonnet: "Each quatrain is handing a rhyme to the next. That is how a Spenserian sonnet links up.",
-    sonnet: "It has the size of a sonnet, with a rhyme pattern all your own.",
-    villanelle: "Your lines are starting to come back around. Is a villanelle in the making?",
-    triolet: "That first line has returned already. A triolet likes to do that.",
-    limerick: "Hear that gallop? You seem to be writing a limerick!",
-    haiku: "Five, then seven. A haiku may be taking shape.",
-    tanka: "Past the haiku and still counting. This looks like a tanka.",
-    cinquain: "Each line is a little longer than the last. An American cinquain grows just like that.",
-    ballad: "Four beats, then three. You could sing this: it moves in ballad stanzas.",
-    memoriam: "An outer rhyme is holding an inner one. These are In Memoriam stanzas.",
-    elegiac: "Long, even lines with crossing rhymes. You are in elegiac stanzas.",
-    longmeter: "Four beats a line, over and over, like a hymn. This is long meter.",
-    rubaiyat: "Three lines agree and one goes its own way. That is a rubaiyat stanza.",
-    royal: "Alternating rhymes, with a pair to close each seven lines. This has the shape of rhyme royal.",
-    ottava: "Three rounds of alternating rhyme, then a couplet to land on. This is ottava rima.",
-    spenserian: "Eight even lines, then a longer one to finish. You are building Spenserian stanzas.",
-    terza: "Each tercet leaves a rhyme for the next to pick up. This is terza rima.",
-    heroic: "Five beats, and the rhymes arrive in pairs. You are writing heroic couplets.",
-    tetracouplet: "Quick lines, rhymes side by side. You have four-beat couplets going.",
-    blank: "No rhyme, but the beat is steady as walking. This is blank verse.",
-    sestina: "The same six words keep finding their way back. You may be deep in a sestina.",
-    pantoum: "Lines from one stanza are turning up in the next. A pantoum is weaving itself.",
-  },
-  es: {
-    soneto: "Endecasílabos y rimas que se responden: esto va camino de ser un soneto.",
-    sonetoingles: "Rimas alternas, cuarteto tras cuarteto: suena a soneto inglés.",
-    sonetoalejandrino: "Versos largos, partidos en dos: aquí asoma un soneto alejandrino.",
-    sonetolibre: "Tiene el tamaño de un soneto y una rima muy tuya.",
-    romance: "Ocho sílabas y el mismo eco en los versos pares: esto camina como un romance.",
-    romancillo: "Versos breves con un eco que vuelve: tienes entre manos un romancillo.",
-    redondilla: "La primera rima abraza a la segunda: son redondillas.",
-    cuarteta: "Las rimas se turnan, ligeras: estás escribiendo cuartetas.",
-    copla: "Cuatro versos que se podrían cantar: aquí hay una copla.",
-    seguidilla: "Siete, cinco, siete, cinco: ese vaivén es de seguidilla.",
-    decima: "Las rimas se abren y se cierran como en una décima. ¿Llegarás a diez versos?",
-    quintilla: "Cinco versos y solo dos rimas: van saliendo quintillas.",
-    lira: "Versos cortos y largos que se dan la mano: parece una lira.",
-    octava: "Tres vueltas de rimas alternas y un pareado para cerrar: es una octava real.",
-    cuarteto: "Endecasílabos con la rima abrazada: son cuartetos.",
-    serventesio: "Endecasílabos que alternan sus rimas: son serventesios.",
-    tercetos: "Cada terceto le deja una rima al siguiente: los estás encadenando.",
-    pareados: "Las rimas llegan de dos en dos: estás escribiendo pareados.",
-    silva: "Onces y sietes mezclados a tu aire: esto se mueve como una silva.",
-    blanco: "Sin rima, pero con un pulso firme: son endecasílabos blancos.",
-    "haiku-es": "Cinco, siete... Puede que venga un haiku.",
-    "tanka-es": "Más allá del haiku, y sigues contando: parece un tanka.",
-  },
-};
-// {0} is the form. One of each set is used, chosen by the form, so the sentence holds still while someone types.
+// {0} is the form.
 const LINES = {
+  en: { start: 'This could become {0}.', seems: 'This is reading like {0}.', done: 'This reads like {0}, start to finish.', other: 'This could also become {0}.', left: ['One more line to go.', 'Two more lines to go.', 'Three more lines to go.'] },
+  es: { start: 'Esto podría convertirse en {0}.', seems: 'Esto se lee como {0}.', done: 'Esto se lee como {0}, de principio a fin.', other: 'Esto también podría convertirse en {0}.', left: ['Falta un verso.', 'Faltan dos versos.', 'Faltan tres versos.'] },
+};
+// Coaching for writers who have picked a form, by line of the poem or stanza, counted from 0. About the form, never about words to use.
+const NOTES = {
   en: {
-    start: ['This could be the start of {0}.', 'There is a hint of {0} here.', 'Keep going and this might turn into {0}.', 'So far, this could grow into {0}.'],
-    left: [['One more line to go.', 'Just one line left.', 'One line from the end.'], ['Two more lines to go.', 'Only two lines left.', 'Two lines from the end.'], ['Three more lines to go.', 'Only three lines left.', 'Three lines from the end.']],
-    done: ['You have written {0}!', 'There it is: {0}, start to finish.', 'That is {0}, complete!', 'Look at that. You wrote {0}.'],
-    other: ['It could also become {0}.', 'Or it might turn into {0}.', 'It leaves room for {0}, too.'],
+    shakespearean: { 8: "Many of these sonnets shift their thought around here.", 12: "The closing couplet often answers, sums up or overturns the rest." },
+    petrarchan: { 8: "This is the turn. The last six lines usually answer the first eight." },
+    spenseriansonnet: { 12: "The closing couplet is a good place to land the thought." },
+    villanelle: { 0: "This whole line returns as lines 6, 12 and 18, so give it some weight.", 2: "This whole line returns as lines 9, 15 and 19.", 18: "Both refrains now stand side by side." },
+    triolet: { 0: "This whole line returns as lines 4 and 7.", 1: "This whole line returns as line 8." },
+    limerick: { 0: "Limericks often open by introducing someone.", 2: "Two short lines now. Let the pace pick up.", 4: "Back to the long line and the first rhyme, for the punch line." },
+    haiku: { 0: "Many haiku start from one thing seen or heard.", 1: "Haiku often set two images side by side. The break between them can fall before or after this line." },
+    tanka: { 3: "Many tanka turn here, from the scene to a feeling." },
+    cinquain: { 4: "After the longest line, a drop to just two syllables." },
+    ballad: { 0: "Ballads tend to tell a story, and to start in the middle of it." },
+    memoriam: { 3: "The first rhyme comes home here, after waiting two lines." },
+    rubaiyat: { 2: "This line is free to go its own way." },
+    royal: { 5: "A couplet closes the stanza." },
+    ottava: { 6: "A couplet closes the stanza. It is a favorite spot for a twist." },
+    spenserian: { 8: "One beat longer than the others, to slow the stanza down." },
+    terza: { 1: "This ending becomes the main rhyme of your next tercet." },
+    blank: { 0: "Sentences are free to run past the end of the line." },
+    sestina: { 0: "The last words of these first six lines return in every stanza, so choose ones you will want to meet again.", 1: "This last word returns in every stanza.", 2: "This last word returns in every stanza.", 3: "This last word returns in every stanza.", 4: "This last word returns in every stanza.", 5: "This last word returns in every stanza." },
+    pantoum: { 1: "This whole line returns to open your next stanza.", 3: "This whole line returns as the third line of your next stanza." },
   },
   es: {
-    start: ['Esto podría convertirse en {0}.', 'Aquí se adivina algo: tal vez {0}.', 'Si sigues, quizá te salga esto: {0}.', 'Por ahora, apunta a {0}.'],
-    left: [['Falta un verso.', 'Solo queda un verso.', 'Estás a un verso del final.'], ['Faltan dos versos.', 'Solo quedan dos versos.', 'Estás a dos versos del final.'], ['Faltan tres versos.', 'Solo quedan tres versos.', 'Estás a tres versos del final.']],
-    done: ['¡Has escrito {0}!', 'Ahí está: {0}, de principio a fin.', '¡Listo! Te ha salido {0}.', 'Mira lo que has hecho: {0}.'],
-    other: ['También podría acabar en {0}.', 'O quizá se convierta en {0}.', 'También hay sitio para {0}.'],
+    soneto: { 8: "Aquí empiezan los tercetos. Muchos sonetos dan un giro en este punto.", 13: "El último verso suele cerrar todo el poema." },
+    sonetoingles: { 12: "El pareado final suele responder a lo anterior o darle la vuelta." },
+    sonetoalejandrino: { 0: "Cada verso se parte en dos mitades de siete sílabas.", 8: "Aquí empiezan los tercetos. Muchos sonetos dan un giro en este punto." },
+    romance: { 1: "Las vocales de este final volverán en todos los versos pares." },
+    romancillo: { 1: "Las vocales de este final volverán en todos los versos pares." },
+    redondilla: { 3: "La primera rima vuelve a casa." },
+    copla: { 0: "Este verso queda suelto: no tiene que rimar." },
+    seguidilla: { 0: "Este verso queda suelto: no tiene que rimar." },
+    decima: { 3: "Es buen sitio para una pausa: la décima suele respirar tras el cuarto verso.", 9: "El último verso remata la décima." },
+    octava: { 6: "Un pareado cierra la octava. Buen sitio para una sorpresa." },
+    tercetos: { 1: "Este final será la rima principal del terceto siguiente." },
+    silva: { 0: "Mezcla versos de siete y de once, y rima donde quieras." },
+    blanco: { 0: "Sin rima, la frase puede seguir más allá del final del verso." },
+    "haiku-es": { 0: "Muchos haikus parten de algo visto u oído.", 1: "El haiku suele poner dos imágenes juntas. El corte puede caer antes o después de este verso." },
+    "tanka-es": { 3: "Muchos tankas giran aquí, de la escena al sentimiento." },
   },
 };
-for (const l of ['en', 'es']) for (const f of FORMS[l]) { [f.said, ...f.wiki] = SAID[l][f.id]; f.cheer = CHEER[l][f.id]; }
-/** One friendly line about form f, no surer than the evidence. x comes from tone(). */
+for (const l of ['en', 'es']) for (const f of FORMS[l]) { [f.said, ...f.wiki] = SAID[l][f.id]; f.notes = NOTES[l][f.id] || {}; }
+/** One line about form f, no surer than the evidence. x comes from tone(). */
 export function say(lang, f, x) {
-  const L = LINES[lang], i = FORMS[lang].findIndex(g => g.id === f.id), pick = a => a[i % a.length].replace('{0}', f.said);
-  return x.is === 'done' ? pick(L.done) : x.is === 'seems' ? f.cheer : x.is === 'nearly' ? `${f.cheer} ${pick(L.left[x.left - 1])}` : x.is === 'near' ? `${pick(L.start)} ${pick(L.left[x.left - 1])}` : x.is === 'other' ? pick(L.other) : pick(L.start);
+  const L = LINES[lang], k = { nearly: 'seems', near: 'start' }[x.is] || x.is; return L[k].replace('{0}', f.said) + (x.left ? ' ' + L.left[x.left - 1] : '');
 }
+/** The coach's note on line i of form f, if it has one. A stanza form repeats its notes, except the opening one. */
+export const note = (f, i) => f.lines ? f.notes[i] || '' : i && !(i % f.stanza) && !f.pantoum && f.id !== 'limerick' ? '' : f.notes[i % f.stanza] || (f.stanza < 3 ? f.notes[i] || '' : '');
+/** The beats a line of this length usually has: 'wswswswsws'. Empty when only syllables count. */
+export const beatsFor = w => w.feet ? (w.meter === 'iambic' ? 'ws' : 'wws').repeat(w.feet) : '';
 export const formById = (lang, id) => FORMS[lang].find(f => f.id === id) || null;
 
 /** The rule for every line up to n: {r: rhyme label or null, again: line it repeats, end: line whose last word returns}. */
@@ -243,11 +224,12 @@ export function suggest(m, { limit = 3 } = {}) {
   if (out.some(r => r.f.lines === 14 && !r.f.own)) out.splice(0, out.length, ...out.filter(r => !r.f.own));
   out.sort((a, b) => b.score - a.score); return out.filter(r => r.score > out[0].score - .22).slice(0, limit);
 }
+/** Is the whole form there? One limerick, lira or décima is a poem by itself. */
+export const finished = r => r.whole && !!(r.f.lines || ['limerick', 'lira', 'decima'].includes(r.id) && r.n === r.f.stanza);
 /** How sure to sound about suggestion r: 'done', 'nearly' or 'near' (with how many lines are left), 'seems' or 'start'. */
 export function tone(r, all) {
   const f = r.f, others = all.filter(x => x !== r), lead = others.length ? r.score - Math.max(...others.map(x => x.score)) : 1;
-  const alone = ['limerick', 'lira', 'decima'].includes(f.id);   // one stanza of these is a poem
-  if (r.whole && (f.lines || alone && r.n === f.stanza)) return { is: 'done' };
+  if (finished(r)) return { is: 'done' };
   const left = f.lines ? f.lines - r.n : f.id === 'limerick' && r.n < 5 ? 5 - r.n : 0;
   if (lead < 0) return { is: 'other' };
   if (left && left <= 3 && (r.n / (r.n + left) >= .6) && !r.open) return { is: lead >= .09 ? 'nearly' : 'near', left };

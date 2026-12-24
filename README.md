@@ -12,7 +12,7 @@ Meter, rhyme, style labels, synonyms and inspiration search. Nothing here writes
 | `engine/scansion.mjs` | Scans a line or poem by rule and flags doubtful syllables |
 | `engine/rhyme.mjs` | Rhyme from pronunciation |
 | `engine/taxonomy.mjs` | Labels a poem by meter, rhyme, form, stanza and topic |
-| `engine/forms.mjs` | Lists poetic forms, says which a draft could become, and what the next line asks for. `pipeline/29_form_eval.mjs` scores it |
+| `engine/forms.mjs` | Lists poetic forms, says which a draft could become, and coaches a writer who picks one. `pipeline/29_form_eval.mjs` scores it |
 | `engine/match.mjs` | `fingerprint()` makes the only thing sent to the server |
 | `engine/voice.mjs` | Free-verse habits and phrases that slip into meter |
 | `engine/spanish.mjs` | Spanish verse: syllables, sinalefa, rhyme, forms and habits, from spelling alone |
