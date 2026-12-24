@@ -81,6 +81,7 @@ function traceOf(l) { if (!traces.has(l)) { if (traces.size > 600) traces.clear(
 const stanzas = t => t.split(/\n\s*\n/).map(s => s.split('\n').filter(l => l.trim())).filter(s => s.length);
 
 function analyse() {
+  $('fresh')?.toggleAttribute('hidden', !!poem.sample || !!text.value.trim());
   const lines = text.value.split('\n'), front = $('front'), back = $('back'); front.textContent = back.textContent = '';
   const real = lines.filter(l => words(l).length), whole = lex && real.length ? (lang === 'es' ? es.scanPoem(real, lex) : scanPoem(real, lex)) : null; let k = 0;
   const letters = []; if (lang === 'es') { if (whole) { const ix = lines.map((l, i) => words(l).length ? i : -1).filter(i => i >= 0), R = es.scheme(ix.map(i => words(lines[i]).at(-1).w)), big = whole.keep[0] > 8 || (!whole.keep.length && whole.lines.some(r => r.count > 8)); ix.forEach((i, j) => letters[i] = big && R.s[j] !== 'x' ? R.s[j].toUpperCase() : R.s[j]); letters.by = R.by; } } else if (rhyme) { let from = 0; const flush = to => { const ix = []; for (let i = from; i < to; i++) if (words(lines[i]).length) ix.push(i); if (ix.length > 1) { const s = scheme(ix.map(i => words(lines[i]).at(-1).w), rhyme, .8, true); ix.forEach((i, j) => letters[i] = s[j]); } from = to + 1; }; lines.forEach((l, i) => { if (!l.trim()) flush(i); }); flush(lines.length); }
@@ -119,6 +120,7 @@ function flip(w, n, j, on) { if (n === 1) return learn(w, on ? '0' : '1'); const
 const REST = ['wswswswsws', 'wswswsws', 'swswswsw', 'wwswwswws', 'wswswswsws'];
 let landWas = '';
 function drawLand(rows) {
+  if (!$('land')) return;   // an older copy of the page, still in the browser's cache
   const L = rows.filter(b => b && b.length > 1 && b.length < 22), use = L.length ? L : REST, N = 5, box = $('land').getBoundingClientRect(), W = Math.round(Math.max(330, Math.min(1500, 170 * box.width / (box.height || 170)))), key = W + use.slice(0, N).join('/'); if (key === landWas) return; landWas = key;
   const n0 = b => b.length, ridge = (b, base, amp, k) => { const n = b.length, P = [...b].map((c, i) => [(i + .5) / n * W, base + (c === 's' ? -amp : amp * .6) + Math.sin((i / n) * 3.2 + k * 1.9) * amp * .55]); P.unshift([-30, P[0][1] + (b[0] === 's' ? amp : -amp * .5)]); P.push([W + 30, P.at(-1)[1] + (b.at(-1) === 's' ? amp : -amp * .5)]);
     let d = `M${P[0][0]} ${P[0][1].toFixed(1)}`; for (let i = 1; i < P.length; i++) { const [x0, y0] = P[i - 1], [x, y] = P[i], h = (x - x0) * .46; d += `C${(x0 + h).toFixed(1)} ${y0.toFixed(1)} ${(x - h).toFixed(1)} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; } return { d, P: P.slice(1, -1) }; };
@@ -217,7 +219,7 @@ async function download() {
 async function library() {
   await save(); const P = await store.list(), ul = el('ul');
   for (const p of P) { const n = p.kept?.length || 0; ul.append(el('li', {}, el('div', {}, el('strong', { textContent: p.title || p.text.split('\n').find(l => l.trim())?.slice(0, 60) || t('Untitled') }), el('small', { textContent: t('Changed {0}', when(p.updated)) + (n ? ', ' + t(n === 1 ? '{0} voice kept' : '{0} voices kept', n) : '') })), p.id === poem.id ? el('span', { className: 'key', tx: 'Open now' }) : el('button', { tx: 'Open', onclick: () => openPoem(p.id) }), el('button', { tx: 'Copy', onclick: async () => { const c = store.tidy({ ...p, id: '', rev: 0, title: t('{0} (copy)', p.title || t('Untitled')), created: Date.now(), updated: Date.now() }); c.rev = 0; await store.put(c); library(); } }), el('button', { tx: 'Delete', aria: { label: t('Delete {0}', p.title || t('Untitled')) }, onclick: async () => { await store.remove(p.id); if (p.id === poem.id) { dirty = false; $('save').hidden = true; show(blank()); } library(); toast('Poem deleted.', 'Undo', async () => { const q = store.tidy(p); q.rev = 0; await store.put(q); if ($('dlg').open) library(); }); } }))); }
-  dialog(t('Your poems'), P.length ? ul : el('p', { tx: 'Nothing saved yet. Poems appear here as soon as you start typing.' }), el('p', { className: 'key', tx: store.lasting ? 'Saved only in this browser on this device. Clearing site data deletes them, so download a backup now and then.' : 'This browser is blocking storage, so poems will be lost when you close the page. Download a backup.' }), el('div', { className: 'row' }, el('button', { tx: 'Download a backup', onclick: download }), el('button', { tx: 'Load a backup', onclick: () => $('file').click() })));
+  dialog(t('Your poems'), P.length ? ul : el('p', { tx: 'Nothing saved yet. Poems appear here as soon as you start typing.' }), el('p', { className: 'key', tx: store.lasting ? 'Saved only in this browser on this device. Clearing site data deletes them, so download a backup now and then.' : 'This browser is blocking storage, so poems will be lost when you close the page. Download a backup.' }), el('div', { className: 'row' }, el('button', { tx: 'Download a backup', onclick: download }), el('button', { tx: 'Load a backup', onclick: () => $('file').click() }), el('button', { tx: 'See the sample poem', onclick: seeSample })));
 }
 $('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { if (f.size > 5e7) throw new Error('That file is too large to be a backup.'); const r = await store.restore(await f.text()); for (const k of ['en', 'es']) { own[k] = (await store.setting(k === 'es' ? 'stress-es' : 'stress')) || {}; if (packs[k]?.lex) for (const [w, s] of Object.entries(own[k])) packs[k].lex.learn(w, s); } stress = own[lang]; toast(r.added ? t(r.added === 1 ? 'Added {0} poem.' : 'Added {0} poems.', r.added) : 'Everything in that backup is already here.'); library(); } catch (x) { toast(x.message); } };
 function versions() {
@@ -273,8 +275,10 @@ function setLang(k) {
 const flat = x => x.trim().replace(/\s+/g, ' '), PAST = [['My grandmother kept oranges', 'no one looked outside.'], ['¿Qué es poesía?, dices', 'eres tú.'], ['¿Por qué volvéis a la memoria mía,', 'que el alma anegan.']];
 const sampleOf = x => { const f = flat(x); return Object.keys(samples).find(k => flat(samples[k].text) === f) || (f.length < 420 && PAST.some(([a, b]) => f.startsWith(a) && f.endsWith(b)) ? 'past' : null); };
 const sample = k => ({ ...blank(), lang: k, title: samples[k].title, text: samples[k].text, sample: true });
+const seeSample = async () => { if (!await leave()) return; show(sample(lang)); $('dlg').close(); data(); };
+$('see')?.addEventListener('click', seeSample);
 $('lang').onchange = async e => {
-  const k = e.target.value; if (poem.sample || sampleOf(poem.text)) { if (!await leave()) { e.target.value = lang; return; } return show(sample(k)); } if (!poem.text.trim() && !poem.title.trim()) return show({ ...blank(), lang: k });
+  const k = e.target.value; if (poem.sample || sampleOf(poem.text)) { if (!await leave()) { e.target.value = lang; return; } return show(sample(k)); } if (!poem.text.trim() && !poem.title.trim()) return show(sample(k));
   poem.lang = k; poem.trail = []; poem.at = 0; show(poem, true); drawWord(); touch(); toast(k === 'es' ? 'This poem is now read as Spanish.' : 'This poem is now read as English.');
 };
 (async () => {

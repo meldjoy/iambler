@@ -19,6 +19,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Stamp this version on every file the page loads, so a browser never mixes old and new
+        run: |
+          V=${GITHUB_SHA::8}
+          sed -i "s#src=\"app.js\"#src=\"app.js?v=$V\"#; s#fonts/fonts.css#fonts/fonts.css?v=$V#" site/index.html
+          sed -i -E "s#(from '\./[^']+\.js)'#\1?v=$V'#" site/*.js site/engine/*.js
+          sed -i -E "s#('data/[a-z/]+\.json)'#\1?v=$V'#g; s#(data/(es/)?poems/[^\`]*\.json)\`#\1?v=$V\`#g" site/app.js
+          grep -q "app.js?v=$V" site/index.html && grep -q "store.js?v=$V" site/app.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
